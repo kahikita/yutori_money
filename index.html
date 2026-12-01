@@ -6,7 +6,7 @@
   <title>Yutori - ADHD向け 使いすぎ防止・週次家計簿</title>
   <!-- iPhoneホーム画面アイコン・ブラウザタブ（ファビコン）・PWA設定 -->
   <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
-  <link rel="shortcut icon" type="image/png" href="apple-touch-icon.png">
+  <link rel="shortcut icon" href="apple-touch-icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Yutori">
@@ -62,15 +62,17 @@
 
     html, body {
       font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
-      background-color: var(--bg-outer);
+      background-color: var(--bg-app);
       color: var(--text-primary);
       line-height: 1.5;
+      overscroll-behavior-y: none;
       -webkit-tap-highlight-color: transparent;
       -webkit-font-smoothing: antialiased;
     }
 
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       display: flex;
       justify-content: center;
       align-items: flex-start;
@@ -109,6 +111,7 @@
       width: 100%;
       max-width: 480px;
       min-height: 100vh;
+      min-height: 100dvh;
       background-color: var(--bg-app);
       display: flex;
       flex-direction: column;
@@ -116,31 +119,26 @@
       overflow-x: hidden;
     }
 
-    @media (min-width: 520px) {
-      body {
-        padding: 18px 12px;
-      }
-      .app-shell {
-        min-height: 820px;
-        border-radius: 28px;
-        border: 1px solid var(--border-soft);
-        box-shadow: var(--shadow-app);
-        overflow: hidden;
-      }
-    }
-
     /* ====================================================
-       スティッキーヘッダー
+       iOS向け完全固定ヘッダー（セーフエリア対応・不透明）
        ==================================================== */
     .app-header {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 20;
-      background: rgba(247, 246, 242, 0.94);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-bottom: 1px solid var(--border-soft);
-      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background-color: #F7F6F2;
+      border-bottom: 1px solid #EAE7DF;
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .app-header-inner {
+      width: 100%;
+      max-width: 480px;
+      height: 56px;
+      margin: 0 auto;
+      padding: 0 16px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -233,7 +231,7 @@
        ==================================================== */
     .app-main {
       flex: 1;
-      padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+      padding: calc(72px + env(safe-area-inset-top, 0px)) 16px calc(92px + env(safe-area-inset-bottom, 0px));
       display: flex;
       flex-direction: column;
       gap: 16px;
@@ -1306,32 +1304,27 @@
     }
 
     /* ====================================================
-       ボトムナビゲーション（3タブ固定）
+       ボトムナビゲーション（3タブ固定・セーフエリア対応）
        ==================================================== */
     .bottom-nav {
       position: fixed;
       bottom: 0;
-      left: 50%;
-      transform: translateX(-50%);
+      left: 0;
+      right: 0;
+      z-index: 100;
+      background-color: #F7F6F2;
+      border-top: 1px solid #EAE7DF;
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .bottom-nav-inner {
       width: 100%;
       max-width: 480px;
-      z-index: 25;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border-top: 1px solid var(--border-soft);
-      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      margin: 0 auto;
+      padding: 8px 12px;
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 6px;
-    }
-
-    @media (min-width: 520px) {
-      .bottom-nav {
-        position: absolute;
-        left: 0;
-        transform: none;
-      }
     }
 
     .nav-btn {
@@ -1445,12 +1438,12 @@
        ==================================================== */
     .toast-wrap {
       position: fixed;
-      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
       left: 50%;
       transform: translateX(-50%);
       width: calc(100% - 28px);
       max-width: 440px;
-      z-index: 60;
+      z-index: 120;
       pointer-events: none;
       display: flex;
       flex-direction: column;
@@ -1535,26 +1528,28 @@
 
   <div class="app-shell">
     <!-- ====================================================
-         スティッキーヘッダー
+         iOS向け完全固定ヘッダー
          ==================================================== -->
     <header class="app-header">
-      <div class="brand">
-        <div class="brand-icon" aria-hidden="true">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
-            <path d="M9 12l2 2 4-4"></path>
-          </svg>
+      <div class="app-header-inner">
+        <div class="brand">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+              <path d="M9 12l2 2 4-4"></path>
+            </svg>
+          </div>
+          <div>
+            <h1 class="brand-title">Yutori</h1>
+            <p class="brand-sub">今週のゆとり家計簿</p>
+          </div>
         </div>
-        <div>
-          <h1 class="brand-title">Yutori</h1>
-          <p class="brand-sub">今週のゆとり家計簿</p>
-        </div>
-      </div>
 
-      <button type="button" id="btn-sync-badge" class="sync-badge" aria-label="同期ステータス">
-        <span id="sync-badge-icon" style="display:inline-flex;"></span>
-        <span id="sync-badge-text">ローカルのみ</span>
-      </button>
+        <button type="button" id="btn-sync-badge" class="sync-badge" aria-label="同期ステータス">
+          <span id="sync-badge-icon" style="display:inline-flex;"></span>
+          <span id="sync-badge-text">ローカルのみ</span>
+        </button>
+      </div>
     </header>
 
     <!-- ====================================================
@@ -1637,7 +1632,7 @@
               <span class="preset-name">コンビニ</span>
               <span class="preset-price">¥500</span>
             </button>
-            <button type="button" class="preset-btn" data-preset-label="カフェ" data-preset-amount="600" data-preset-cat="food">
+            <button type="button" class="preset-btn" data-preset-label="カフェ" data-preset-amount="450" data-preset-cat="food">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C49A45" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
                 <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
@@ -1646,16 +1641,16 @@
                 <line x1="14" y1="1" x2="14" y2="4"></line>
               </svg>
               <span class="preset-name">カフェ</span>
-              <span class="preset-price">¥600</span>
+              <span class="preset-price">¥450</span>
             </button>
-            <button type="button" class="preset-btn" data-preset-label="ランチ" data-preset-amount="1000" data-preset-cat="food">
+            <button type="button" class="preset-btn" data-preset-label="ランチ" data-preset-amount="900" data-preset-cat="food">
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6B6860" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M3 10h18"></path>
                 <path d="M5 10v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"></path>
                 <path d="M8 6h8"></path>
               </svg>
               <span class="preset-name">ランチ</span>
-              <span class="preset-price">¥1,000</span>
+              <span class="preset-price">¥900</span>
             </button>
           </div>
 
@@ -1966,37 +1961,39 @@
          ボトムナビゲーション（3タブ固定）
          ==================================================== -->
     <nav class="bottom-nav" aria-label="メインナビゲーション">
-      <button type="button" id="nav-home" class="nav-btn is-active">
-        <span class="nav-icon-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
-            <polyline points="9 22 9 12 15 12 15 22"></polyline>
-          </svg>
-        </span>
-        <span>ホーム</span>
-      </button>
+      <div class="bottom-nav-inner">
+        <button type="button" id="nav-home" class="nav-btn is-active">
+          <span class="nav-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+              <polyline points="9 22 9 12 15 12 15 22"></polyline>
+            </svg>
+          </span>
+          <span>ホーム</span>
+        </button>
 
-      <button type="button" id="nav-cooldown" class="nav-btn">
-        <span class="nav-icon-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="10"></circle>
-            <polyline points="12 6 12 12 16 14"></polyline>
-          </svg>
-          <span id="nav-pending-badge" class="nav-badge hidden">0</span>
-        </span>
-        <span>クールダウン</span>
-      </button>
+        <button type="button" id="nav-cooldown" class="nav-btn">
+          <span class="nav-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="nav-pending-badge" class="nav-badge hidden">0</span>
+          </span>
+          <span>クールダウン</span>
+        </button>
 
-      <button type="button" id="nav-history" class="nav-btn">
-        <span class="nav-icon-wrap">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <line x1="18" y1="20" x2="18" y2="10"></line>
-            <line x1="12" y1="20" x2="12" y2="4"></line>
-            <line x1="6" y1="20" x2="6" y2="14"></line>
-          </svg>
-        </span>
-        <span>履歴・設定</span>
-      </button>
+        <button type="button" id="nav-history" class="nav-btn">
+          <span class="nav-icon-wrap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="20" x2="18" y2="10"></line>
+              <line x1="12" y1="20" x2="12" y2="4"></line>
+              <line x1="6" y1="20" x2="6" y2="14"></line>
+            </svg>
+          </span>
+          <span>履歴・設定</span>
+        </button>
+      </div>
     </nav>
 
     <!-- ====================================================
