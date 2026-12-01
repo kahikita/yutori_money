@@ -1,0 +1,3676 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Yutori - ADHD向け 使いすぎ防止・週次家計簿</title>
+  <!-- iPhoneホーム画面アイコン・ブラウザタブ（ファビコン）・PWA設定 -->
+  <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="shortcut icon" type="image/png" href="apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Yutori">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="theme-color" content="#F7F6F2">
+  <style>
+    /* ====================================================
+       デザイントークン（低刺激・穏やかな配色）
+       ==================================================== */
+    :root {
+      --bg-outer: #EAE7DF;
+      --bg-app: #F7F6F2;
+      --bg-card: #FFFFFF;
+      --bg-muted: #EAE7DF;
+      --bg-subtle: #F2F0EA;
+
+      --text-primary: #2C2B28;
+      --text-muted: #6B6860;
+      --text-light: #938F85;
+
+      --sage: #5B7B6A;
+      --sage-dark: #486455;
+      --sage-soft: #EEF3F0;
+      --sage-border: #D1DFD6;
+
+      --mustard: #C49A45;
+      --mustard-dark: #9B772E;
+      --mustard-soft: #FBF6EA;
+      --mustard-border: #ECE0BF;
+
+      --terracotta: #C26D53;
+      --terracotta-soft: #FAF0EC;
+      --terracotta-border: #EBCFC6;
+
+      --border-soft: #E5E2D9;
+      --radius-xl: 20px;
+      --radius-lg: 15px;
+      --radius-md: 12px;
+      --radius-sm: 9px;
+      --shadow-card: 0 2px 10px rgba(47, 46, 42, 0.04);
+      --shadow-app: 0 12px 36px rgba(47, 46, 42, 0.08);
+      --shadow-toast: 0 10px 28px rgba(47, 46, 42, 0.22);
+    }
+
+    /* ====================================================
+       リセット・ベーススタイル
+       ==================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Meiryo", sans-serif;
+      background-color: var(--bg-outer);
+      color: var(--text-primary);
+      line-height: 1.5;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      touch-action: manipulation;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ====================================================
+       アプリシェル（モバイルファースト max-width: 480px）
+       ==================================================== */
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100vh;
+      background-color: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    @media (min-width: 520px) {
+      body {
+        padding: 18px 12px;
+      }
+      .app-shell {
+        min-height: 820px;
+        border-radius: 28px;
+        border: 1px solid var(--border-soft);
+        box-shadow: var(--shadow-app);
+        overflow: hidden;
+      }
+    }
+
+    /* ====================================================
+       スティッキーヘッダー
+       ==================================================== */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(247, 246, 242, 0.94);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-soft);
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: var(--sage);
+      color: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      font-weight: 500;
+    }
+
+    /* 同期ステータスバッジ */
+    .sync-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .sync-badge:active {
+      transform: scale(0.96);
+    }
+
+    .sync-badge.is-synced {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: var(--sage-dark);
+    }
+
+    .sync-badge.is-syncing,
+    .sync-badge.is-pending {
+      background: var(--mustard-soft);
+      border-color: var(--mustard-border);
+      color: var(--mustard-dark);
+    }
+
+    .sync-badge.is-error {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .sync-spin {
+      animation: spinSlow 1.1s linear infinite;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* ====================================================
+       メインコンテンツ・共通カード
+       ==================================================== */
+    .app-main {
+      flex: 1;
+      padding: 16px 16px calc(96px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tab-section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-soft);
+      padding: 18px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .card-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.5;
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+    }
+
+    .section-sub {
+      font-size: 11px;
+      color: var(--text-light);
+    }
+
+    .stack-sm {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .stack-md {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border-soft);
+      margin: 2px 0;
+    }
+
+    /* ====================================================
+       タブ1：残高ファーストカード
+       ==================================================== */
+    .balance-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .balance-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .balance-value {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      margin-top: 4px;
+    }
+
+    .balance-yen {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--text-light);
+    }
+
+    .balance-num {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      color: var(--text-primary);
+    }
+
+    .balance-num.is-over,
+    .balance-yen.is-over {
+      color: var(--terracotta);
+    }
+
+    .days-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 12px;
+      background: var(--bg-muted);
+      color: var(--text-muted);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .daily-box {
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-border);
+      border-radius: var(--radius-lg);
+      padding: 13px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .daily-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .daily-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--sage-border);
+      color: var(--sage);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .daily-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .daily-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .daily-amount {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--sage-dark);
+      white-space: nowrap;
+    }
+
+    .progress-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .progress-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .status-msg {
+      font-weight: 600;
+      color: var(--sage-dark);
+    }
+
+    .status-msg.is-warn {
+      color: var(--mustard-dark);
+    }
+
+    .status-msg.is-over {
+      color: var(--terracotta);
+    }
+
+    .progress-pct {
+      font-weight: 700;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 10px;
+      background: var(--bg-muted);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--sage);
+      transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+    }
+
+    .progress-fill.is-warn {
+      background: var(--mustard);
+    }
+
+    .progress-fill.is-over {
+      background: var(--terracotta);
+    }
+
+    .progress-foot {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-light);
+    }
+
+    .progress-foot strong {
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* ====================================================
+       3秒クイック入力・フォーム要素
+       ==================================================== */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+    }
+
+    .preset-btn {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+    }
+
+    .preset-btn:active {
+      transform: scale(0.95);
+    }
+
+    .preset-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .preset-price {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .amount-input-wrap {
+      position: relative;
+    }
+
+    .amount-input-yen {
+      position: absolute;
+      left: 15px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-light);
+      pointer-events: none;
+    }
+
+    .amount-input {
+      width: 100%;
+      background: var(--bg-app);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px 14px 12px 38px;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .amount-input:focus {
+      border-color: var(--sage);
+      background: var(--bg-card);
+    }
+
+    .amount-input.is-compact {
+      font-size: 18px;
+      padding: 10px 12px 10px 32px;
+    }
+
+    .amount-input-yen.is-compact {
+      font-size: 15px;
+      left: 12px;
+    }
+
+    .quick-add-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .quick-add-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      background: var(--bg-muted);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .quick-add-btn:active {
+      transform: scale(0.95);
+    }
+
+    .quick-add-btn.is-clear {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .text-input {
+      width: 100%;
+      background: var(--bg-app);
+      border: 1.5px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 10px 13px;
+      font-size: 13px;
+      color: var(--text-primary);
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .text-input::placeholder {
+      color: var(--text-light);
+    }
+
+    .text-input:focus {
+      border-color: var(--sage);
+      background: var(--bg-card);
+    }
+
+    /* 5カテゴリチップ */
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .cat-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 7px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-app);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.14s ease;
+    }
+
+    .cat-chip:active {
+      transform: scale(0.96);
+    }
+
+    .cat-chip.is-active {
+      border-color: var(--sage);
+      background: var(--sage-soft);
+      color: var(--sage-dark);
+      font-weight: 700;
+    }
+
+    /* 共通ボタン */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 12px 15px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 700;
+      transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+      width: 100%;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      pointer-events: none;
+    }
+
+    .btn-primary {
+      background: var(--sage);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background: var(--sage-dark);
+    }
+
+    .btn-dark {
+      background: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-soft {
+      background: var(--bg-muted);
+      color: var(--text-primary);
+    }
+
+    .btn-outline {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-soft);
+      color: var(--text-primary);
+    }
+
+    .btn-terracotta-soft {
+      background: var(--terracotta-soft);
+      border: 1px solid var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .btn-sm {
+      padding: 9px 12px;
+      border-radius: 11px;
+      font-size: 12px;
+    }
+
+    .btn-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .inline-form {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .inline-form .btn {
+      width: auto;
+      padding: 0 15px;
+      white-space: nowrap;
+    }
+
+    /* ====================================================
+       支出リスト
+       ==================================================== */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .expense-item {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .expense-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .cat-icon-box {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .expense-meta {
+      min-width: 0;
+    }
+
+    .expense-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .expense-sub {
+      font-size: 11px;
+      color: var(--text-light);
+      margin-top: 1px;
+    }
+
+    .expense-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .expense-amount {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-light);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--terracotta-soft);
+      color: var(--terracotta);
+    }
+
+    .empty-state {
+      background: var(--bg-app);
+      border: 1px dashed var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 20px 14px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .empty-state p + p {
+      font-size: 11px;
+      color: var(--text-light);
+      margin-top: 4px;
+    }
+
+    /* ====================================================
+       タブ2：クールダウン
+       ==================================================== */
+    .saved-card {
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-border);
+      border-radius: var(--radius-xl);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .saved-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sage-dark);
+    }
+
+    .saved-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-top: 3px;
+    }
+
+    .saved-val {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--sage-dark);
+    }
+
+    .saved-cnt {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--sage);
+    }
+
+    .saved-icon-box {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--sage-border);
+      color: var(--sage);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .notice-box {
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      border: 1px solid var(--border-soft);
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .notice-box.is-mustard {
+      background: var(--mustard-soft);
+      border-color: var(--mustard-border);
+      color: var(--mustard-dark);
+    }
+
+    .notice-box.is-terracotta {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .impact-box {
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      border: 1px solid var(--border-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 12px;
+    }
+
+    .impact-box.is-sage {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: var(--sage-dark);
+    }
+
+    .impact-box.is-mustard {
+      background: var(--mustard-soft);
+      border-color: var(--mustard-border);
+      color: var(--mustard-dark);
+    }
+
+    .impact-box.is-terracotta {
+      background: var(--terracotta-soft);
+      border-color: var(--terracotta-border);
+      color: var(--terracotta);
+    }
+
+    .impact-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.78);
+      overflow: hidden;
+    }
+
+    .impact-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.25s ease;
+    }
+
+    .checklist-box {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .checklist-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .checklist-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 8px;
+      background: var(--bg-muted);
+      color: var(--text-muted);
+    }
+
+    .checklist-badge.is-good {
+      background: var(--sage-soft);
+      color: var(--sage-dark);
+    }
+
+    .checklist-badge.is-mid {
+      background: var(--mustard-soft);
+      color: var(--mustard-dark);
+    }
+
+    .check-item-btn {
+      width: 100%;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all 0.14s ease;
+    }
+
+    .check-item-btn.is-checked {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .check-square {
+      width: 19px;
+      height: 19px;
+      border-radius: 6px;
+      border: 1.5px solid #C8C4B9;
+      background: var(--bg-card);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #FFFFFF;
+    }
+
+    .check-item-btn.is-checked .check-square {
+      background: var(--sage);
+      border-color: var(--sage);
+    }
+
+    .checklist-verdict {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--mustard-dark);
+    }
+
+    .checklist-verdict.is-good {
+      color: var(--sage-dark);
+    }
+
+    .summary-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 9px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-app);
+      color: var(--text-primary);
+      border: 1px solid var(--border-soft);
+    }
+
+    .summary-chip.is-multi {
+      background: var(--mustard-soft);
+      border-color: var(--mustard-border);
+      color: var(--mustard-dark);
+      font-weight: 700;
+    }
+
+    .pending-card {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-lg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .pending-badges {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-soft);
+      background: var(--bg-card);
+      color: var(--text-muted);
+    }
+
+    .pill-tag.is-waiting {
+      background: var(--mustard-soft);
+      border-color: var(--mustard-border);
+      color: var(--mustard-dark);
+    }
+
+    .pill-tag.is-ready {
+      background: var(--sage-soft);
+      border-color: var(--sage-border);
+      color: var(--sage-dark);
+    }
+
+    .pending-main-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .pending-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .pending-price {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
+    .pending-time-sub {
+      font-size: 11px;
+      color: var(--text-light);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .pending-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 7px;
+    }
+
+    @media (max-width: 380px) {
+      .pending-actions {
+        grid-template-columns: 1fr 1fr;
+      }
+      .pending-actions .btn-del-pending {
+        grid-column: span 2;
+      }
+    }
+
+    /* ====================================================
+       タブ3：履歴・設定・Googleドライブ連携
+       ==================================================== */
+    .breakdown-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .breakdown-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .breakdown-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .filter-scroll {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .filter-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      color: var(--text-muted);
+    }
+
+    .filter-pill.is-active {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #FFFFFF;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .toggle-switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .toggle-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: #D5D1C7;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+
+    .toggle-slider::before {
+      content: "";
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      left: 3px;
+      top: 3px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 3px rgba(47, 46, 42, 0.2);
+      transition: transform 0.2s ease;
+    }
+
+    .toggle-switch input:checked + .toggle-slider {
+      background: var(--sage);
+    }
+
+    .toggle-switch input:checked + .toggle-slider::before {
+      transform: translateX(18px);
+    }
+
+    .backup-status {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: 11px;
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .backup-badge {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sage-dark);
+      white-space: nowrap;
+    }
+
+    .sync-error-bar {
+      background: var(--terracotta-soft);
+      border: 1px solid var(--terracotta-border);
+      color: var(--terracotta);
+      border-radius: 11px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .link-btn {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sage-dark);
+      text-decoration: underline;
+    }
+
+    /* ====================================================
+       ボトムナビゲーション（3タブ固定）
+       ==================================================== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 25;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-soft);
+      padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    @media (min-width: 520px) {
+      .bottom-nav {
+        position: absolute;
+        left: 0;
+        transform: none;
+      }
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 8px 4px;
+      border-radius: 14px;
+      color: var(--text-light);
+      font-size: 11px;
+      font-weight: 700;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-btn.is-active {
+      background: var(--sage-soft);
+      color: var(--sage-dark);
+    }
+
+    .nav-icon-wrap {
+      position: relative;
+      display: inline-flex;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: -5px;
+      right: -10px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--mustard);
+      color: #FFFFFF;
+      font-size: 10px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ====================================================
+       モーダル（確認ダイアログ・GASコード表示）
+       ==================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(47, 46, 42, 0.45);
+      backdrop-filter: blur(3px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      animation: fadeIn 0.16s ease-out;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 420px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--bg-card);
+      border-radius: var(--radius-xl);
+      border: 1px solid var(--border-soft);
+      padding: 20px;
+      box-shadow: 0 20px 50px rgba(47, 46, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .modal-body {
+      font-size: 13px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .step-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .code-box {
+      background: #2F2E2A;
+      color: #F2F0EA;
+      border-radius: var(--radius-md);
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      line-height: 1.5;
+      overflow-x: auto;
+      max-height: 220px;
+      white-space: pre;
+    }
+
+    /* ====================================================
+       Undoトースト通知
+       ==================================================== */
+    .toast-wrap {
+      position: fixed;
+      bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 28px);
+      max-width: 440px;
+      z-index: 60;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .toast-item {
+      pointer-events: auto;
+      width: 100%;
+      background: var(--text-primary);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-toast);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      animation: slideUp 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .toast-item.is-success {
+      background: var(--sage-dark);
+    }
+
+    .toast-item.is-warn {
+      background: var(--mustard-dark);
+    }
+
+    .toast-item.is-error {
+      background: var(--terracotta);
+    }
+
+    .toast-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .toast-undo {
+      flex-shrink: 0;
+      padding: 6px 11px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .toast-undo:hover {
+      background: rgba(255, 255, 255, 0.32);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* カテゴリ別の落ち着いた色 */
+    .cat-bg-food { background: #EEF3F0; color: #5B7B6A; }
+    .cat-bg-daily { background: #EDF2F5; color: #547486; }
+    .cat-bg-hobby { background: #F0EFF5; color: #67628A; }
+    .cat-bg-fashion { background: #F7EFEF; color: #9E6868; }
+    .cat-bg-other { background: #EAE7DF; color: #6B6860; }
+
+    .cat-bar-food { background: #5B7B6A; }
+    .cat-bar-daily { background: #6B8B9C; }
+    .cat-bar-hobby { background: #7D78A0; }
+    .cat-bar-fashion { background: #B57D7D; }
+    .cat-bar-other { background: #938F85; }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- ====================================================
+         スティッキーヘッダー
+         ==================================================== -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Yutori</h1>
+          <p class="brand-sub">今週のゆとり家計簿</p>
+        </div>
+      </div>
+
+      <button type="button" id="btn-sync-badge" class="sync-badge" aria-label="同期ステータス">
+        <span id="sync-badge-icon" style="display:inline-flex;"></span>
+        <span id="sync-badge-text">ローカルのみ</span>
+      </button>
+    </header>
+
+    <!-- ====================================================
+         メインコンテンツ
+         ==================================================== -->
+    <main class="app-main">
+
+      <!-- ====================================================
+           タブ1：ホーム
+           ==================================================== -->
+      <section id="tab-home" class="tab-section">
+
+        <!-- 1. 残高ファーストカード -->
+        <div class="card">
+          <div class="balance-top">
+            <div>
+              <span class="balance-label">今週の残り予算</span>
+              <div class="balance-value">
+                <span class="balance-yen" id="remaining-yen">¥</span>
+                <span class="balance-num" id="remaining-amount">20,000</span>
+              </div>
+            </div>
+            <span class="days-badge">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="16" y1="2" x2="16" y2="6"></line>
+                <line x1="8" y1="2" x2="8" y2="6"></line>
+                <line x1="3" y1="10" x2="21" y2="10"></line>
+              </svg>
+              <span>あと <span id="days-left-badge">7</span> 日</span>
+            </span>
+          </div>
+
+          <div class="daily-box">
+            <div class="daily-left">
+              <div class="daily-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"></circle>
+                  <path d="M12 7v5l3 2"></path>
+                </svg>
+              </div>
+              <div>
+                <p class="daily-title">今日使っていい目安</p>
+                <p class="daily-sub">残り予算 ÷ 今週の残り日数</p>
+              </div>
+            </div>
+            <span class="daily-amount" id="daily-allowance">¥2,857</span>
+          </div>
+
+          <div class="progress-wrap">
+            <div class="progress-meta">
+              <span class="status-msg" id="status-message">まだ余裕たっぷり。穏やかなスタートです</span>
+              <span class="progress-pct"><span id="spent-percent">0</span>% 使用</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="budget-progress-bar"></div>
+            </div>
+            <div class="progress-foot">
+              <span>使用済み <strong id="spent-total-label">¥0</strong></span>
+              <span>週予算 <strong id="budget-total-label">¥20,000</strong></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 3秒クイック入力カード -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">3秒クイック入力</h2>
+            <span class="section-sub">ワンタップまたは手入力</span>
+          </div>
+
+          <!-- ワンタッププリセット -->
+          <div class="preset-grid">
+            <button type="button" class="preset-btn" data-preset-label="コンビニ" data-preset-amount="500" data-preset-cat="food">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#5B7B6A" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <path d="M16 10a4 4 0 0 1-8 0"></path>
+              </svg>
+              <span class="preset-name">コンビニ</span>
+              <span class="preset-price">¥500</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset-label="カフェ" data-preset-amount="600" data-preset-cat="food">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#C49A45" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+                <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+                <line x1="6" y1="1" x2="6" y2="4"></line>
+                <line x1="10" y1="1" x2="10" y2="4"></line>
+                <line x1="14" y1="1" x2="14" y2="4"></line>
+              </svg>
+              <span class="preset-name">カフェ</span>
+              <span class="preset-price">¥600</span>
+            </button>
+            <button type="button" class="preset-btn" data-preset-label="ランチ" data-preset-amount="1000" data-preset-cat="food">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#6B6860" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 10h18"></path>
+                <path d="M5 10v6a3 3 0 0 0 3 3h8a3 3 0 0 0 3-3v-6"></path>
+                <path d="M8 6h8"></path>
+              </svg>
+              <span class="preset-name">ランチ</span>
+              <span class="preset-price">¥1,000</span>
+            </button>
+          </div>
+
+          <hr class="divider">
+
+          <div>
+            <span class="field-label">カテゴリ</span>
+            <div class="chip-wrap" id="home-category-chips"></div>
+          </div>
+
+          <div class="amount-input-wrap">
+            <span class="amount-input-yen">¥</span>
+            <input id="expense-amount-input" class="amount-input" type="number" inputmode="numeric" min="0" placeholder="0">
+          </div>
+
+          <div class="quick-add-grid">
+            <button type="button" class="quick-add-btn" data-add-amount="100">+100</button>
+            <button type="button" class="quick-add-btn" data-add-amount="500">+500</button>
+            <button type="button" class="quick-add-btn" data-add-amount="1000">+1,000</button>
+            <button type="button" class="quick-add-btn is-clear" id="btn-clear-amount">クリア</button>
+          </div>
+
+          <input id="expense-note-input" class="text-input" type="text" maxlength="40" placeholder="メモ（任意・空欄のままでもOK）">
+
+          <button type="button" id="btn-add-expense" class="btn btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>支出を記録する</span>
+          </button>
+        </div>
+
+        <!-- 3. 今日の支出カード -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">今日の支出</h2>
+            <span class="section-sub" id="today-expense-summary">0件 / ¥0</span>
+          </div>
+          <div class="list-stack" id="today-expense-list"></div>
+        </div>
+
+      </section>
+
+      <!-- ====================================================
+           タブ2：クールダウン（衝動買いブレーキ）
+           ==================================================== -->
+      <section id="tab-cooldown" class="tab-section hidden">
+
+        <!-- 1. 累計セーブ金額カード -->
+        <div class="saved-card">
+          <div>
+            <p class="saved-label">累計セーブ金額</p>
+            <div class="saved-val-row">
+              <span class="saved-val">¥<span id="saved-total-amount">0</span></span>
+              <span class="saved-cnt"><span id="saved-count-label">0</span>回ストップ</span>
+            </div>
+          </div>
+          <div class="saved-icon-box" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+              <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+          </div>
+        </div>
+
+        <!-- 2. 衝動買いチェックフォーム -->
+        <div class="card">
+          <div>
+            <h2 class="card-title">買う前にちょっとひと呼吸</h2>
+            <p class="card-desc">予算への影響や、同じカテゴリの買いすぎを客観的にチェックできます。</p>
+          </div>
+
+          <div>
+            <label for="cooldown-name-input" class="field-label">欲しいものの名前</label>
+            <input id="cooldown-name-input" class="text-input" type="text" maxlength="40" placeholder="例：ワイヤレスイヤホン、春用ジャケット">
+          </div>
+
+          <div>
+            <label for="cooldown-amount-input" class="field-label">金額</label>
+            <div class="amount-input-wrap">
+              <span class="amount-input-yen is-compact">¥</span>
+              <input id="cooldown-amount-input" class="amount-input is-compact" type="number" inputmode="numeric" min="0" placeholder="0">
+            </div>
+          </div>
+
+          <div>
+            <span class="field-label">カテゴリ</span>
+            <div class="chip-wrap" id="cooldown-category-chips"></div>
+          </div>
+
+          <!-- 残り予算へのリアルタイムインパクト -->
+          <div id="impact-preview-box" class="impact-box is-sage hidden">
+            <div style="display:flex; align-items:center; gap:7px; font-weight:700;">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="16" x2="12" y2="12"></line>
+                <line x1="12" y1="8" x2="12.01" y2="8"></line>
+              </svg>
+              <span id="impact-text"></span>
+            </div>
+            <div class="impact-track">
+              <div id="impact-bar" class="impact-fill" style="width:0%"></div>
+            </div>
+            <p id="impact-subtext" style="font-size:11px;"></p>
+          </div>
+
+          <!-- 同カテゴリ買いすぎアラート -->
+          <div id="same-category-alert" class="notice-box is-mustard hidden"></div>
+
+          <!-- 4項目の購入検討チェックリスト -->
+          <div class="checklist-box">
+            <div class="checklist-head">
+              <span style="font-size:12px; font-weight:700; color:var(--text-primary);">購入検討チェックリスト</span>
+              <span id="checklist-count-badge" class="checklist-badge">0 / 4</span>
+            </div>
+            <p style="font-size:11px; color:var(--text-muted); margin-top:-2px;">当てはまるものをタップ。決めるのはあなたです。</p>
+            <div id="cooldown-checklist" style="display:flex; flex-direction:column; gap:7px;"></div>
+            <div id="checklist-verdict" class="checklist-verdict">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span id="checklist-verdict-text">衝動買いのサインかも。いまは見送るか、まずは24時間保留がおすすめです</span>
+            </div>
+          </div>
+
+          <div class="stack-sm">
+            <button type="button" id="btn-add-pending" class="btn btn-dark">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <polyline points="12 6 12 12 16 14"></polyline>
+              </svg>
+              <span>24時間保留リストに入れる</span>
+            </button>
+            <button type="button" id="btn-save-immediate" class="btn btn-primary">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+              </svg>
+              <span>やっぱり買わない（セーブ記録）</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 24時間保留リスト -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">24時間保留リスト</h2>
+            <span class="section-sub" id="pending-count-label">0件</span>
+          </div>
+
+          <div id="pending-summary-wrap" class="chip-wrap hidden"></div>
+          <div class="list-stack" id="pending-list"></div>
+        </div>
+
+      </section>
+
+      <!-- ====================================================
+           タブ3：履歴・設定
+           ==================================================== -->
+      <section id="tab-history" class="tab-section hidden">
+
+        <!-- 1. カテゴリ別支出内訳カード -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">今週のカテゴリ別内訳</h2>
+            <span style="font-size:13px; font-weight:800;">合計 ¥<span id="breakdown-total">0</span></span>
+          </div>
+          <div id="category-breakdown-list" style="display:flex; flex-direction:column; gap:11px;"></div>
+        </div>
+
+        <!-- 2. 今週の支出履歴カード -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">今週の支出履歴</h2>
+            <span class="section-sub" id="history-count-label">0件</span>
+          </div>
+          <div class="filter-scroll" id="history-filter-pills"></div>
+          <div class="list-stack" id="expense-history-list"></div>
+        </div>
+
+        <!-- 3. 週次予算と週リセットカード -->
+        <div class="card">
+          <h2 class="card-title">予算・週リセット</h2>
+
+          <div>
+            <label for="settings-budget-input" class="field-label">1週間の予算額</label>
+            <div class="inline-form">
+              <div class="amount-input-wrap" style="flex:1;">
+                <span class="amount-input-yen is-compact">¥</span>
+                <input id="settings-budget-input" class="amount-input is-compact" type="number" inputmode="numeric" min="100" step="500">
+              </div>
+              <button type="button" id="btn-save-budget" class="btn btn-primary btn-sm">予算を更新</button>
+            </div>
+          </div>
+
+          <hr class="divider">
+
+          <div class="stack-sm">
+            <p class="card-desc">新しい週を始めるときに今週の支出履歴をクリアします。累計セーブ金額・保留リスト・GAS設定はそのまま残ります。</p>
+            <button type="button" id="btn-open-reset" class="btn btn-terracotta-soft btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="23 4 23 10 17 10"></polyline>
+                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+              </svg>
+              <span>週リセット</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. Googleドライブ連携カード（GASウェブアプリ） -->
+        <div class="card" id="drive-sync-section">
+          <div class="card-header-row">
+            <h2 class="card-title">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#5B7B6A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path>
+              </svg>
+              <span>Googleドライブ同期（GAS）</span>
+            </h2>
+            <button type="button" id="btn-open-gas-modal" class="link-btn">GAS設定コードを見る</button>
+          </div>
+
+          <div>
+            <label for="gas-url-input" class="field-label">GASウェブアプリURL（自動保存）</label>
+            <div class="inline-form">
+              <input id="gas-url-input" class="text-input" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+              <button type="button" id="btn-gas-test" class="btn btn-outline btn-sm">接続テスト</button>
+            </div>
+          </div>
+
+          <div class="toggle-row">
+            <div>
+              <p style="font-size:12px; font-weight:700; color:var(--text-primary);">変更時に自動保存</p>
+              <p style="font-size:11px; color:var(--text-muted);">データ変更から2.5秒後にドライブへ自動同期</p>
+            </div>
+            <label class="toggle-switch" aria-label="自動保存の切り替え">
+              <input type="checkbox" id="toggle-auto-sync" checked>
+              <span class="toggle-slider"></span>
+            </label>
+          </div>
+
+          <div class="backup-status">
+            <span id="gas-sync-state-label">状態：ローカルのみ</span>
+            <span class="backup-badge" id="gas-last-saved-label">未保存</span>
+          </div>
+
+          <div id="gas-error-banner" class="sync-error-bar hidden">
+            <span id="gas-error-text">同期に失敗しました（端末には保存済みです）</span>
+            <button type="button" id="btn-gas-retry" class="btn btn-terracotta-soft btn-sm" style="width:auto; padding:5px 10px; font-size:11px;">
+              再試行
+            </button>
+          </div>
+
+          <div class="btn-grid-2">
+            <button type="button" id="btn-gas-save" class="btn btn-primary btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+              <span>今すぐ保存</span>
+            </button>
+            <button type="button" id="btn-gas-load" class="btn btn-outline btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>ドライブから復元</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 5. JSONファイルバックアップカード -->
+        <div class="card">
+          <div>
+            <h2 class="card-title">JSONファイルバックアップ</h2>
+            <p class="card-desc">オフラインや端末のファイルアプリ経由でバックアップ・復元できます。</p>
+          </div>
+          <div class="btn-grid-2">
+            <button type="button" id="btn-json-export" class="btn btn-soft btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="18" x2="12" y2="12"></line>
+                <polyline points="9 15 12 18 15 15"></polyline>
+              </svg>
+              <span>JSON書き出し</span>
+            </button>
+            <button type="button" id="btn-json-import" class="btn btn-outline btn-sm">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+                <line x1="12" y1="12" x2="12" y2="18"></line>
+                <polyline points="9 15 12 12 15 15"></polyline>
+              </svg>
+              <span>JSONから復元</span>
+            </button>
+          </div>
+          <input type="file" id="json-file-input" accept=".json,application/json" class="hidden">
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- ====================================================
+         ボトムナビゲーション（3タブ固定）
+         ==================================================== -->
+    <nav class="bottom-nav" aria-label="メインナビゲーション">
+      <button type="button" id="nav-home" class="nav-btn is-active">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+            <polyline points="9 22 9 12 15 12 15 22"></polyline>
+          </svg>
+        </span>
+        <span>ホーム</span>
+      </button>
+
+      <button type="button" id="nav-cooldown" class="nav-btn">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span id="nav-pending-badge" class="nav-badge hidden">0</span>
+        </span>
+        <span>クールダウン</span>
+      </button>
+
+      <button type="button" id="nav-history" class="nav-btn">
+        <span class="nav-icon-wrap">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+        </span>
+        <span>履歴・設定</span>
+      </button>
+    </nav>
+
+    <!-- ====================================================
+         カスタム確認モーダル（window.confirm代替）
+         ==================================================== -->
+    <div id="modal-confirm" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <h3 class="modal-title" id="confirm-modal-title">確認</h3>
+        <p class="modal-body" id="confirm-modal-body"></p>
+        <div class="btn-grid-2" style="margin-top:4px;">
+          <button type="button" id="btn-confirm-cancel" class="btn btn-soft btn-sm">やめる</button>
+          <button type="button" id="btn-confirm-ok" class="btn btn-primary btn-sm">実行する</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================
+         GAS設定コード・デプロイ手順モーダル
+         ==================================================== -->
+    <div id="modal-gas-code" class="modal-overlay hidden" role="dialog" aria-modal="true">
+      <div class="modal-card">
+        <div class="card-header-row">
+          <h3 class="modal-title">Googleドライブ連携用 GAS設定</h3>
+          <button type="button" id="btn-close-gas-modal" class="icon-btn" aria-label="閉じる">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <ol class="step-list">
+          <li>Googleドライブで「新規」→「その他」→「Google Apps Script」を作成します。</li>
+          <li>初期コードをすべて消し、下のコードをコピーして貼り付けます。</li>
+          <li>右上の「デプロイ」→「新しいデプロイ」→ 種類を「ウェブアプリ」にします。</li>
+          <li>実行ユーザー「自分」、アクセスできるユーザー「全員」にしてデプロイします。</li>
+          <li>発行されたURL（末尾 /exec）をYutoriの入力欄に貼り付ければ完了です。</li>
+        </ol>
+
+        <pre class="code-box" id="gas-code-display"></pre>
+
+        <div class="btn-grid-2">
+          <button type="button" id="btn-copy-gas-code" class="btn btn-primary btn-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span>コードをコピー</span>
+          </button>
+          <button type="button" id="btn-close-gas-modal-bottom" class="btn btn-soft btn-sm">閉じる</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ====================================================
+         Undoトースト通知エリア
+         ==================================================== -->
+    <div id="toast-wrap" class="toast-wrap" aria-live="polite"></div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ====================================================
+      // 定数・カテゴリ・チェックリスト・GASテンプレート定義
+      // ====================================================
+      const STORAGE_KEY = 'yutori_budget_v4';
+      const LEGACY_KEYS = ['yutori_budget_v3', 'yutori_budget_v2', 'yutori_budget_v1', 'adhd_budget_state'];
+      const GAS_SETTINGS_KEY = 'yutori_gas_settings_v4';
+      const LEGACY_GAS_KEYS = ['yutori_gas_settings_v3'];
+      const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+      const AUTO_SYNC_DEBOUNCE_MS = 2500;
+      const GAS_URL_PATTERN = /^https:\/\/script\.google\.com\/macros\/s\//;
+
+      const CATEGORY_ORDER = ['food', 'daily', 'hobby', 'fashion', 'other'];
+
+      const CATEGORIES = {
+        food: {
+          id: 'food',
+          label: '食費・カフェ',
+          bgClass: 'cat-bg-food',
+          barClass: 'cat-bar-food',
+          icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8h1a4 4 0 0 1 0 8h-1"></path><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path><line x1="6" y1="2" x2="6" y2="5"></line><line x1="10" y1="2" x2="10" y2="5"></line></svg>'
+        },
+        daily: {
+          id: 'daily',
+          label: '日用品・雑貨',
+          bgClass: 'cat-bg-daily',
+          barClass: 'cat-bar-daily',
+          icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>'
+        },
+        hobby: {
+          id: 'hobby',
+          label: '趣味・ガジェット',
+          bgClass: 'cat-bg-hobby',
+          barClass: 'cat-bar-hobby',
+          icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"></rect><line x1="6" y1="12" x2="10" y2="12"></line><line x1="8" y1="10" x2="8" y2="14"></line><circle cx="15" cy="11" r="1"></circle><circle cx="17.5" cy="13" r="1"></circle></svg>'
+        },
+        fashion: {
+          id: 'fashion',
+          label: '服・美容',
+          bgClass: 'cat-bg-fashion',
+          barClass: 'cat-bar-fashion',
+          icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.38 3.46L16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23z"></path></svg>'
+        },
+        other: {
+          id: 'other',
+          label: 'その他',
+          bgClass: 'cat-bg-other',
+          barClass: 'cat-bar-other',
+          icon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><line x1="12" y1="8" x2="12" y2="16"></line><line x1="8" y1="12" x2="16" y2="12"></line></svg>'
+        }
+      };
+
+      const CHECKLIST_ITEMS = [
+        { id: 'c1', text: '1週間前の自分も、これを欲しがっていた' },
+        { id: 'c2', text: 'いま持っているもので代わりにならない' },
+        { id: 'c3', text: '使う場面を3つ言える' },
+        { id: 'c4', text: '今週の残り予算で、無理なく払える' }
+      ];
+
+      // 配列のjoinでGASコードを構築（エスケープやscriptタグ破損を防止）
+      const GAS_SCRIPT_TEMPLATE = [
+        'const FOLDER_NAME = "Yutori_Backup";',
+        'const FILE_NAME = "yutori_backup.json";',
+        '',
+        'function getOrCreateFolder_() {',
+        '  const folders = DriveApp.getFoldersByName(FOLDER_NAME);',
+        '  if (folders.hasNext()) return folders.next();',
+        '  return DriveApp.createFolder(FOLDER_NAME);',
+        '}',
+        '',
+        'function jsonOut_(obj) {',
+        '  return ContentService',
+        '    .createTextOutput(JSON.stringify(obj))',
+        '    .setMimeType(ContentService.MimeType.JSON);',
+        '}',
+        '',
+        'function doGet(e) {',
+        '  try {',
+        '    const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : "load";',
+        '    if (action === "ping") {',
+        '      return jsonOut_({ status: "ok", message: "connected" });',
+        '    }',
+        '    const folder = getOrCreateFolder_();',
+        '    const files = folder.getFilesByName(FILE_NAME);',
+        '    if (!files.hasNext()) {',
+        '      return jsonOut_({ status: "empty" });',
+        '    }',
+        '    const file = files.next();',
+        '    const data = JSON.parse(file.getBlob().getDataAsString("UTF-8"));',
+        '    return jsonOut_({',
+        '      status: "ok",',
+        '      updatedAt: file.getLastUpdated().toISOString(),',
+        '      data: data',
+        '    });',
+        '  } catch (err) {',
+        '    return jsonOut_({ status: "error", message: String(err) });',
+        '  }',
+        '}',
+        '',
+        'function doPost(e) {',
+        '  try {',
+        '    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : "";',
+        '    if (!raw) return jsonOut_({ status: "error", message: "empty payload" });',
+        '    JSON.parse(raw);',
+        '    const folder = getOrCreateFolder_();',
+        '    const files = folder.getFilesByName(FILE_NAME);',
+        '    if (files.hasNext()) {',
+        '      files.next().setContent(raw);',
+        '    } else {',
+        '      folder.createFile(FILE_NAME, raw, MimeType.PLAIN_TEXT);',
+        '    }',
+        '    return jsonOut_({ status: "ok", savedAt: new Date().toISOString() });',
+        '  } catch (err) {',
+        '    return jsonOut_({ status: "error", message: String(err) });',
+        '  }',
+        '}'
+      ].join('\n');
+
+      // ====================================================
+      // 安全なストレージアクセス（インメモリフォールバック付き）
+      // ====================================================
+      const memoryStorage = {};
+
+      function safeGetItem(key) {
+        try {
+          return window.localStorage.getItem(key);
+        } catch (err) {
+          return Object.prototype.hasOwnProperty.call(memoryStorage, key) ? memoryStorage[key] : null;
+        }
+      }
+
+      function safeSetItem(key, value) {
+        memoryStorage[key] = value;
+        try {
+          window.localStorage.setItem(key, value);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      // ====================================================
+      // アプリケーション状態（State）
+      // ====================================================
+      let state = createDefaultState();
+      let gasSettings = { url: '', lastSavedAt: null, autoSync: true };
+      let undoStack = [];
+
+      let syncStatus = 'local'; // local | pending | syncing | synced | error
+      let syncErrorMessage = '';
+      let syncDebounceTimer = null;
+      let isSyncing = false;
+      let hasQueuedSync = false;
+
+      let currentTab = 'home';
+      let homeSelectedCategory = 'food';
+      let cooldownSelectedCategory = 'hobby';
+      let cooldownCheckedIds = new Set();
+      let historyFilterCategory = 'all';
+      let pendingConfirmCallback = null;
+      let toastTimer = null;
+
+      function createDefaultState() {
+        return {
+          weeklyBudget: 20000,
+          weekStartDate: getTodayMidnight(),
+          expenses: [],
+          pendingItems: [],
+          savedTotal: 0,
+          savedCount: 0
+        };
+      }
+
+      // ====================================================
+      // ユーティリティ関数
+      // ====================================================
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function getTodayMidnight() {
+        const now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+      }
+
+      function cloneState(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function formatCurrency(num) {
+        return Number(num || 0).toLocaleString('ja-JP');
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function generateId() {
+        return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+      }
+
+      function normalizeCategory(cat) {
+        if (CATEGORIES[cat]) return cat;
+        if (cat === 'cafe') return 'food';
+        return 'other';
+      }
+
+      function getCategory(catId) {
+        return CATEGORIES[catId] || CATEGORIES.other;
+      }
+
+      function getDaysLeftInWeek() {
+        const diffDays = Math.floor((getTodayMidnight() - state.weekStartDate) / (24 * 60 * 60 * 1000));
+        return Math.max(1, Math.min(7, 7 - diffDays));
+      }
+
+      function getTotalSpent() {
+        return state.expenses.reduce(function (sum, e) { return sum + e.amount; }, 0);
+      }
+
+      function getRemainingBudget() {
+        return state.weeklyBudget - getTotalSpent();
+      }
+
+      function formatDateTime(ts) {
+        const d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        const m = d.getMonth() + 1;
+        const day = d.getDate();
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return m + '/' + day + ' ' + hh + ':' + mm;
+      }
+
+      function formatTimeOnly(ts) {
+        const d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function formatPendingTiming(createdAt) {
+        const elapsedMs = Math.max(0, Date.now() - createdAt);
+        const remainingMs = COOLDOWN_MS - elapsedMs;
+
+        const elapsedHours = Math.floor(elapsedMs / 3600000);
+        const elapsedMins = Math.floor((elapsedMs % 3600000) / 60000);
+        const elapsedText = elapsedHours > 0
+          ? elapsedHours + '時間' + elapsedMins + '分経過'
+          : elapsedMins + '分経過';
+
+        if (remainingMs <= 0) {
+          return { finished: true, remainingText: '24時間経過・再検討OK', elapsedText: elapsedText };
+        }
+
+        const totalMins = Math.ceil(remainingMs / 60000);
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        return {
+          finished: false,
+          remainingText: 'あと ' + h + '時間' + m + '分',
+          elapsedText: elapsedText
+        };
+      }
+
+      // データの防御的正規化（旧バージョンや一部欠損したデータも安全に読み込み）
+      function normalizeStateData(raw) {
+        if (!raw || typeof raw !== 'object') {
+          throw new Error('データ形式が正しくありません');
+        }
+        const defaults = createDefaultState();
+        const parsedBudget = Number(raw.weeklyBudget);
+        const weeklyBudget = (Number.isFinite(parsedBudget) && parsedBudget >= 100)
+          ? Math.round(parsedBudget)
+          : defaults.weeklyBudget;
+
+        const rawExpenses = Array.isArray(raw.expenses)
+          ? raw.expenses
+          : (Array.isArray(raw.items) ? raw.items : []);
+        const expenses = rawExpenses
+          .filter(function (e) { return e && Number(e.amount) > 0; })
+          .map(function (e) {
+            return {
+              id: String(e.id || generateId()),
+              amount: Math.round(Number(e.amount)),
+              category: normalizeCategory(e.category),
+              note: String(e.note || e.memo || '').slice(0, 60),
+              timestamp: Number(e.timestamp) || Date.now()
+            };
+          });
+
+        const rawPending = Array.isArray(raw.pendingItems)
+          ? raw.pendingItems
+          : (Array.isArray(raw.cooldowns) ? raw.cooldowns : (Array.isArray(raw.holds) ? raw.holds : []));
+        const pendingItems = rawPending
+          .filter(function (c) { return c && Number(c.price || c.amount) > 0; })
+          .map(function (c) {
+            const p = Number(c.price !== undefined ? c.price : c.amount);
+            const cc = Number(c.checkedCount !== undefined ? c.checkedCount : c.checkCount);
+            return {
+              id: String(c.id || generateId()),
+              name: String(c.name || '').slice(0, 60),
+              price: Math.round(p),
+              category: normalizeCategory(c.category),
+              checkedCount: Math.max(0, Math.min(4, Number.isFinite(cc) ? cc : 0)),
+              createdAt: Number(c.createdAt) || Date.now()
+            };
+          });
+
+        const parsedWeekStart = Number(raw.weekStartDate);
+        return {
+          weeklyBudget: weeklyBudget,
+          weekStartDate: (Number.isFinite(parsedWeekStart) && parsedWeekStart > 0) ? parsedWeekStart : defaults.weekStartDate,
+          expenses: expenses,
+          pendingItems: pendingItems,
+          savedTotal: Math.max(0, Math.round(Number(raw.savedTotal) || 0)),
+          savedCount: Math.max(0, Math.round(Number(raw.savedCount) || 0))
+        };
+      }
+
+      // ====================================================
+      // ストレージ読み書き
+      // ====================================================
+      function loadAllStorage() {
+        try {
+          let raw = safeGetItem(STORAGE_KEY);
+          let migrated = false;
+          if (!raw) {
+            for (let i = 0; i < LEGACY_KEYS.length; i++) {
+              const legacy = safeGetItem(LEGACY_KEYS[i]);
+              if (legacy) {
+                raw = legacy;
+                migrated = true;
+                break;
+              }
+            }
+          }
+          if (raw) {
+            state = normalizeStateData(JSON.parse(raw));
+            if (migrated) saveState({ autoSync: false });
+          } else {
+            state = createDefaultState();
+          }
+        } catch (err) {
+          state = createDefaultState();
+        }
+
+        try {
+          let gasRaw = safeGetItem(GAS_SETTINGS_KEY);
+          if (!gasRaw) {
+            for (let i = 0; i < LEGACY_GAS_KEYS.length; i++) {
+              const legacyGas = safeGetItem(LEGACY_GAS_KEYS[i]);
+              if (legacyGas) {
+                gasRaw = legacyGas;
+                break;
+              }
+            }
+          }
+          if (gasRaw) {
+            const parsed = JSON.parse(gasRaw);
+            gasSettings = {
+              url: typeof parsed.url === 'string' ? parsed.url : '',
+              lastSavedAt: parsed.lastSavedAt || null,
+              autoSync: parsed.autoSync !== false
+            };
+          }
+        } catch (err) {
+          gasSettings = { url: '', lastSavedAt: null, autoSync: true };
+        }
+      }
+
+      function saveState(options) {
+        const opts = options || {};
+        const shouldAutoSync = opts.autoSync !== false;
+        safeSetItem(STORAGE_KEY, JSON.stringify(state));
+        if (shouldAutoSync) {
+          scheduleAutoSync();
+        }
+      }
+
+      function saveGasSettings() {
+        safeSetItem(GAS_SETTINGS_KEY, JSON.stringify(gasSettings));
+      }
+
+      // ====================================================
+      // Undoスタック＆トースト通知
+      // ====================================================
+      function pushUndoSnapshot() {
+        undoStack.push(cloneState(state));
+        if (undoStack.length > 25) undoStack.shift();
+      }
+
+      function performUndo() {
+        if (undoStack.length === 0) return;
+        state = undoStack.pop();
+        saveState();
+        renderAll();
+        showToast('直前の操作を取り消しました', 'info', false);
+      }
+
+      function showToast(message, type, withUndo) {
+        const wrap = $('toast-wrap');
+        if (!wrap) return;
+        if (toastTimer) clearTimeout(toastTimer);
+
+        const typeClass =
+          type === 'success' ? 'is-success' :
+          type === 'warn' ? 'is-warn' :
+          type === 'error' ? 'is-error' : '';
+
+        const iconSvg =
+          (type === 'error' || type === 'warn')
+            ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+            : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+
+        wrap.innerHTML =
+          '<div class="toast-item ' + typeClass + '">' +
+            '<div class="toast-left">' +
+              iconSvg +
+              '<span>' + escapeHTML(message) + '</span>' +
+            '</div>' +
+            (withUndo ? '<button type="button" class="toast-undo" id="btn-toast-undo">取り消す</button>' : '') +
+          '</div>';
+
+        if (withUndo) {
+          const undoBtn = $('btn-toast-undo');
+          if (undoBtn) {
+            undoBtn.addEventListener('click', function () {
+              wrap.innerHTML = '';
+              performUndo();
+            });
+          }
+        }
+
+        toastTimer = setTimeout(function () {
+          wrap.innerHTML = '';
+        }, withUndo ? 5200 : 3200);
+      }
+
+      // ====================================================
+      // カスタム確認モーダル
+      // ====================================================
+      function openConfirmModal(opts) {
+        $('confirm-modal-title').textContent = opts.title || '確認';
+        $('confirm-modal-body').innerHTML = opts.body || '';
+        $('btn-confirm-ok').textContent = opts.okLabel || '実行する';
+        pendingConfirmCallback = opts.onConfirm || null;
+        $('modal-confirm').classList.remove('hidden');
+      }
+
+      function closeConfirmModal() {
+        pendingConfirmCallback = null;
+        $('modal-confirm').classList.add('hidden');
+      }
+
+      // ====================================================
+      // ビジネスロジック（支出・保留・セーブ・復元）
+      // ====================================================
+      function addExpense(rawAmount, categoryId, rawNote) {
+        const amount = parseInt(rawAmount, 10);
+        if (isNaN(amount) || amount <= 0) {
+          showToast('1円以上の金額を入力してください', 'warn', false);
+          return false;
+        }
+        const catId = normalizeCategory(categoryId);
+        const note = String(rawNote || '').trim().slice(0, 40);
+
+        pushUndoSnapshot();
+        state.expenses.push({
+          id: generateId(),
+          amount: amount,
+          category: catId,
+          note: note,
+          timestamp: Date.now()
+        });
+        saveState();
+        renderAll();
+        showToast((note || getCategory(catId).label) + ' ¥' + formatCurrency(amount) + ' を記録しました', 'success', true);
+        return true;
+      }
+
+      function deleteExpense(expenseId) {
+        const target = state.expenses.find(function (e) { return e.id === expenseId; });
+        if (!target) return;
+        pushUndoSnapshot();
+        state.expenses = state.expenses.filter(function (e) { return e.id !== expenseId; });
+        saveState();
+        renderAll();
+        showToast('¥' + formatCurrency(target.amount) + ' の記録を削除しました', 'info', true);
+      }
+
+      function addPendingItem() {
+        const nameInput = $('cooldown-name-input');
+        const amountInput = $('cooldown-amount-input');
+        const price = parseInt(amountInput.value, 10);
+        if (isNaN(price) || price <= 0) {
+          showToast('検討する金額を入力してください', 'warn', false);
+          amountInput.focus();
+          return;
+        }
+        const name = String(nameInput.value || '').trim().slice(0, 40);
+
+        pushUndoSnapshot();
+        state.pendingItems.push({
+          id: generateId(),
+          name: name,
+          price: price,
+          category: cooldownSelectedCategory,
+          checkedCount: cooldownCheckedIds.size,
+          createdAt: Date.now()
+        });
+
+        nameInput.value = '';
+        amountInput.value = '';
+        cooldownCheckedIds.clear();
+
+        saveState();
+        renderAll();
+        showToast('24時間保留リストに入れました。まずは一晩おきましょう', 'success', true);
+      }
+
+      function saveImmediateFromForm() {
+        const nameInput = $('cooldown-name-input');
+        const amountInput = $('cooldown-amount-input');
+        const price = parseInt(amountInput.value, 10);
+        if (isNaN(price) || price <= 0) {
+          showToast('セーブする金額を入力してください', 'warn', false);
+          amountInput.focus();
+          return;
+        }
+
+        pushUndoSnapshot();
+        state.savedTotal += price;
+        state.savedCount += 1;
+
+        nameInput.value = '';
+        amountInput.value = '';
+        cooldownCheckedIds.clear();
+
+        saveState();
+        renderAll();
+        showToast('¥' + formatCurrency(price) + ' をセーブしました。素晴らしい判断です', 'success', true);
+      }
+
+      function resolvePendingSave(itemId) {
+        const target = state.pendingItems.find(function (c) { return c.id === itemId; });
+        if (!target) return;
+        pushUndoSnapshot();
+        state.pendingItems = state.pendingItems.filter(function (c) { return c.id !== itemId; });
+        state.savedTotal += target.price;
+        state.savedCount += 1;
+        saveState();
+        renderAll();
+        showToast('¥' + formatCurrency(target.price) + ' をセーブしました。素晴らしい判断です', 'success', true);
+      }
+
+      function resolvePendingBuy(itemId) {
+        const target = state.pendingItems.find(function (c) { return c.id === itemId; });
+        if (!target) return;
+        pushUndoSnapshot();
+        state.pendingItems = state.pendingItems.filter(function (c) { return c.id !== itemId; });
+        state.expenses.push({
+          id: generateId(),
+          amount: target.price,
+          category: target.category,
+          note: target.name || getCategory(target.category).label,
+          timestamp: Date.now()
+        });
+        saveState();
+        renderAll();
+        showToast('¥' + formatCurrency(target.price) + ' を支出として記録しました', 'info', true);
+      }
+
+      function deletePendingItem(itemId) {
+        const target = state.pendingItems.find(function (c) { return c.id === itemId; });
+        if (!target) return;
+        pushUndoSnapshot();
+        state.pendingItems = state.pendingItems.filter(function (c) { return c.id !== itemId; });
+        saveState();
+        renderAll();
+        showToast('保留リストから削除しました', 'info', true);
+      }
+
+      function applyRestoredData(normalized, sourceName) {
+        pushUndoSnapshot();
+        state = normalized;
+        // Googleドライブ復元直後は即時再送信をスキップ
+        saveState({ autoSync: sourceName !== 'Googleドライブ' });
+        renderAll();
+        showToast(sourceName + 'からデータを復元しました', 'success', true);
+      }
+
+      // ====================================================
+      // 画面レンダリング関数
+      // ====================================================
+      function renderAll() {
+        renderHomeBalance();
+        renderCategoryChips('home-category-chips', homeSelectedCategory, 'home-cat');
+        renderCategoryChips('cooldown-category-chips', cooldownSelectedCategory, 'cooldown-cat');
+        renderTodayExpenses();
+        renderCooldownTab();
+        renderHistoryAndSettingsTab();
+        updatePendingNavBadge();
+        updateSyncStatusUI();
+      }
+
+      function renderHomeBalance() {
+        const spent = getTotalSpent();
+        const remaining = getRemainingBudget();
+        const daysLeft = getDaysLeftInWeek();
+        const dailyAllowance = remaining > 0 ? Math.floor(remaining / daysLeft) : 0;
+        const percentRaw = state.weeklyBudget > 0 ? Math.round((spent / state.weeklyBudget) * 100) : 0;
+        const barWidth = Math.min(100, Math.max(0, percentRaw));
+
+        const remNum = $('remaining-amount');
+        const remYen = $('remaining-yen');
+        remNum.textContent = formatCurrency(remaining);
+        remNum.classList.toggle('is-over', remaining < 0);
+        remYen.classList.toggle('is-over', remaining < 0);
+
+        $('days-left-badge').textContent = String(daysLeft);
+        $('daily-allowance').textContent = '¥' + formatCurrency(dailyAllowance);
+        $('spent-percent').textContent = String(percentRaw);
+        $('spent-total-label').textContent = '¥' + formatCurrency(spent);
+        $('budget-total-label').textContent = '¥' + formatCurrency(state.weeklyBudget);
+
+        const barEl = $('budget-progress-bar');
+        const msgEl = $('status-message');
+        barEl.style.width = barWidth + '%';
+        barEl.className = 'progress-fill';
+        msgEl.className = 'status-msg';
+
+        if (remaining < 0 || percentRaw > 95) {
+          barEl.classList.add('is-over');
+          msgEl.classList.add('is-over');
+          msgEl.textContent = remaining < 0
+            ? '予算を超えています。今日は使わない日にチャレンジしてみませんか'
+            : '予算上限までもう少し。買う前に深呼吸して様子を見ましょう';
+        } else if (percentRaw >= 70) {
+          barEl.classList.add('is-warn');
+          msgEl.classList.add('is-warn');
+          msgEl.textContent = '7割を超えました。ゆるやかにペースを落としていきましょう';
+        } else if (percentRaw === 0) {
+          msgEl.textContent = 'まだ余裕たっぷり。穏やかなスタートです';
+        } else {
+          msgEl.textContent = 'いいペースです。この調子でいきましょう';
+        }
+      }
+
+      function renderCategoryChips(containerId, selectedId, attrName) {
+        const container = $(containerId);
+        if (!container) return;
+        container.innerHTML = CATEGORY_ORDER.map(function (catId) {
+          const cat = CATEGORIES[catId];
+          const active = catId === selectedId ? 'is-active' : '';
+          return '<button type="button" class="cat-chip ' + active + '" data-' + attrName + '="' + cat.id + '">' +
+            cat.icon + '<span>' + cat.label + '</span></button>';
+        }).join('');
+      }
+
+      function createExpenseRowHTML(item, timeFormatter) {
+        const cat = getCategory(item.category);
+        const title = item.note ? escapeHTML(item.note) : cat.label;
+        return (
+          '<div class="expense-item">' +
+            '<div class="expense-left">' +
+              '<div class="cat-icon-box ' + cat.bgClass + '">' + cat.icon + '</div>' +
+              '<div class="expense-meta">' +
+                '<p class="expense-title">' + title + '</p>' +
+                '<p class="expense-sub">' + cat.label + ' ・ ' + timeFormatter(item.timestamp) + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="expense-right">' +
+              '<span class="expense-amount">-¥' + formatCurrency(item.amount) + '</span>' +
+              '<button type="button" class="icon-btn" data-delete-expense="' + item.id + '" aria-label="削除">' +
+                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                  '<polyline points="3 6 5 6 21 6"></polyline>' +
+                  '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>' +
+                  '<path d="M10 11v6"></path>' +
+                  '<path d="M14 11v6"></path>' +
+                '</svg>' +
+              '</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+
+      function renderTodayExpenses() {
+        const todayStart = getTodayMidnight();
+        const todayItems = state.expenses
+          .filter(function (e) { return e.timestamp >= todayStart; })
+          .sort(function (a, b) { return b.timestamp - a.timestamp; });
+
+        const todaySum = todayItems.reduce(function (s, e) { return s + e.amount; }, 0);
+        $('today-expense-summary').textContent = todayItems.length + '件 / ¥' + formatCurrency(todaySum);
+
+        const listEl = $('today-expense-list');
+        if (todayItems.length === 0) {
+          listEl.innerHTML =
+            '<div class="empty-state">' +
+              '<p>今日の支出はまだありません</p>' +
+              '<p>使ったときだけ、上からサッと記録できます</p>' +
+            '</div>';
+          return;
+        }
+        listEl.innerHTML = todayItems.map(function (item) {
+          return createExpenseRowHTML(item, formatTimeOnly);
+        }).join('');
+      }
+
+      // ====================================================
+      // タブ2：クールダウン描画
+      // ====================================================
+      function renderCooldownTab() {
+        $('saved-total-amount').textContent = formatCurrency(state.savedTotal);
+        $('saved-count-label').textContent = String(state.savedCount);
+        renderSameCategoryAlert();
+        updateImpactPreview();
+        renderChecklist();
+        renderPendingList();
+      }
+
+      function renderSameCategoryAlert() {
+        const box = $('same-category-alert');
+        const cat = getCategory(cooldownSelectedCategory);
+        const spentItems = state.expenses.filter(function (e) { return e.category === cooldownSelectedCategory; });
+        const spentCount = spentItems.length;
+        const spentSum = spentItems.reduce(function (s, e) { return s + e.amount; }, 0);
+        const pendingCount = state.pendingItems.filter(function (c) { return c.category === cooldownSelectedCategory; }).length;
+
+        if (spentCount === 0 && pendingCount === 0) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        box.classList.remove('hidden');
+        const isHeavy = spentCount >= 3 || (spentCount >= 2 && pendingCount >= 1);
+        box.className = 'notice-box ' + (isHeavy ? 'is-terracotta' : 'is-mustard');
+
+        const parts = [];
+        if (spentCount > 0) parts.push('今週 ' + spentCount + '件（¥' + formatCurrency(spentSum) + '）使用済み');
+        if (pendingCount > 0) parts.push('保留中 ' + pendingCount + '件');
+
+        box.innerHTML =
+          '<svg width="16" height="16" style="flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>' +
+          '<div><strong>「' + cat.label + '」はすでに ' + parts.join(' ／ ') + ' です。</strong><br>' +
+          '<span style="font-size:11px;">同じカテゴリの買いすぎを防ぐため、まずは24時間おいてみましょう。</span></div>';
+      }
+
+      function updateImpactPreview() {
+        const price = parseInt($('cooldown-amount-input').value, 10);
+        const box = $('impact-preview-box');
+        const textEl = $('impact-text');
+        const subEl = $('impact-subtext');
+        const barEl = $('impact-bar');
+
+        if (!price || price <= 0) {
+          box.classList.add('hidden');
+          return;
+        }
+
+        box.classList.remove('hidden');
+        const remaining = getRemainingBudget();
+        const after = remaining - price;
+
+        if (remaining <= 0) {
+          box.className = 'impact-box is-terracotta';
+          textEl.textContent = 'すでに今週の予算を使い切っています（+¥' + formatCurrency(price) + ' 超過）';
+          barEl.style.width = '100%';
+          barEl.style.background = 'var(--terracotta)';
+          subEl.textContent = '購入後の残額：-¥' + formatCurrency(Math.abs(after)) + '（来週に回すのも素敵な選択です）';
+          return;
+        }
+
+        const ratio = Math.round((price / remaining) * 100);
+        barEl.style.width = Math.min(100, ratio) + '%';
+
+        if (ratio >= 100) {
+          box.className = 'impact-box is-terracotta';
+          barEl.style.background = 'var(--terracotta)';
+          textEl.textContent = '今週の残り予算の ' + ratio + '% を消費します（予算オーバー）';
+          subEl.textContent = '購入後の残額：-¥' + formatCurrency(Math.abs(after));
+        } else if (ratio >= 40) {
+          box.className = 'impact-box is-mustard';
+          barEl.style.background = 'var(--mustard)';
+          textEl.textContent = '今週の残り予算の ' + ratio + '% が減ります';
+          subEl.textContent = '購入後の残額：¥' + formatCurrency(after);
+        } else {
+          box.className = 'impact-box is-sage';
+          barEl.style.background = 'var(--sage)';
+          textEl.textContent = '今週の残り予算の ' + ratio + '% が減ります';
+          subEl.textContent = '購入後の残額：¥' + formatCurrency(after);
+        }
+      }
+
+      function renderChecklist() {
+        const listEl = $('cooldown-checklist');
+        listEl.innerHTML = CHECKLIST_ITEMS.map(function (item) {
+          const checked = cooldownCheckedIds.has(item.id);
+          return (
+            '<button type="button" class="check-item-btn ' + (checked ? 'is-checked' : '') + '" data-check-id="' + item.id + '">' +
+              '<span class="check-square">' +
+                (checked ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '') +
+              '</span>' +
+              '<span>' + item.text + '</span>' +
+            '</button>'
+          );
+        }).join('');
+
+        const count = cooldownCheckedIds.size;
+        const badge = $('checklist-count-badge');
+        const verdict = $('checklist-verdict');
+        const verdictText = $('checklist-verdict-text');
+
+        badge.textContent = count + ' / 4';
+        badge.className = 'checklist-badge';
+        verdict.className = 'checklist-verdict';
+
+        if (count === 4) {
+          badge.classList.add('is-good');
+          verdict.classList.add('is-good');
+          verdictText.textContent = '納得して選べそうです。予算に無理がなければ前向きに検討できます';
+        } else if (count >= 2) {
+          badge.classList.add('is-mid');
+          verdictText.textContent = '少し迷いどころ。いったん24時間おいて、冷静になってから判断しましょう';
+        } else {
+          verdictText.textContent = '衝動買いのサインかも。いまは見送るか、まずは24時間保留がおすすめです';
+        }
+      }
+
+      function renderPendingList() {
+        $('pending-count-label').textContent = state.pendingItems.length + '件';
+        const summaryWrap = $('pending-summary-wrap');
+        const listEl = $('pending-list');
+
+        if (state.pendingItems.length === 0) {
+          summaryWrap.classList.add('hidden');
+          listEl.innerHTML =
+            '<div class="empty-state">' +
+              '<p>現在保留中のアイテムはありません</p>' +
+              '<p>欲しいと思ったら、まずここに入れて頭を冷やしましょう</p>' +
+            '</div>';
+          return;
+        }
+
+        const counts = {};
+        state.pendingItems.forEach(function (c) {
+          counts[c.category] = (counts[c.category] || 0) + 1;
+        });
+
+        summaryWrap.classList.remove('hidden');
+        summaryWrap.innerHTML = CATEGORY_ORDER
+          .filter(function (catId) { return counts[catId] > 0; })
+          .map(function (catId) {
+            const cat = CATEGORIES[catId];
+            const cnt = counts[catId];
+            return '<span class="summary-chip ' + (cnt >= 2 ? 'is-multi' : '') + '">' +
+              cat.icon + '<span>' + cat.label + '</span><strong>' + cnt + '件</strong></span>';
+          }).join('');
+
+        const sorted = state.pendingItems.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
+        listEl.innerHTML = sorted.map(function (item) {
+          const cat = getCategory(item.category);
+          const timing = formatPendingTiming(item.createdAt);
+          const displayName = item.name ? escapeHTML(item.name) : cat.label + 'の検討アイテム';
+
+          return (
+            '<div class="pending-card">' +
+              '<div class="pending-badges">' +
+                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
+                  '<span class="pill-tag">' + cat.icon + '<span>' + cat.label + '</span></span>' +
+                  '<span class="pill-tag">確認 ' + item.checkedCount + '/4</span>' +
+                '</div>' +
+                '<span class="pill-tag pending-timer-pill ' + (timing.finished ? 'is-ready' : 'is-waiting') + '" data-created-at="' + item.createdAt + '">' +
+                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' +
+                  '<span class="pending-remaining-text">' + timing.remainingText + '</span>' +
+                '</span>' +
+              '</div>' +
+              '<div class="pending-main-row">' +
+                '<h3 class="pending-name">' + displayName + '</h3>' +
+                '<span class="pending-price">¥' + formatCurrency(item.price) + '</span>' +
+              '</div>' +
+              '<div class="pending-time-sub">' +
+                '<span>登録：' + formatDateTime(item.createdAt) + '</span>' +
+                '<span class="pending-elapsed-text" data-created-at="' + item.createdAt + '">' + timing.elapsedText + '</span>' +
+              '</div>' +
+              '<div class="pending-actions">' +
+                '<button type="button" class="btn btn-primary btn-sm" data-pending-save="' + item.id + '">買わない（セーブ）</button>' +
+                '<button type="button" class="btn btn-soft btn-sm" data-pending-buy="' + item.id + '">購入して記録</button>' +
+                '<button type="button" class="btn btn-terracotta-soft btn-sm btn-del-pending" data-pending-delete="' + item.id + '" aria-label="削除">' +
+                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>' +
+                '</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function tickPendingTimers() {
+        if (currentTab !== 'cooldown' || state.pendingItems.length === 0) return;
+        document.querySelectorAll('.pending-timer-pill').forEach(function (pill) {
+          const createdAt = Number(pill.dataset.createdAt);
+          const timing = formatPendingTiming(createdAt);
+          const remSpan = pill.querySelector('.pending-remaining-text');
+          if (remSpan) remSpan.textContent = timing.remainingText;
+          pill.classList.toggle('is-ready', timing.finished);
+          pill.classList.toggle('is-waiting', !timing.finished);
+        });
+        document.querySelectorAll('.pending-elapsed-text').forEach(function (el) {
+          const createdAt = Number(el.dataset.createdAt);
+          el.textContent = formatPendingTiming(createdAt).elapsedText;
+        });
+      }
+
+      function updatePendingNavBadge() {
+        const badge = $('nav-pending-badge');
+        if (state.pendingItems.length > 0) {
+          badge.textContent = String(state.pendingItems.length);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+
+      // ====================================================
+      // タブ3：履歴・設定描画
+      // ====================================================
+      function renderHistoryAndSettingsTab() {
+        const totalSpent = getTotalSpent();
+        $('breakdown-total').textContent = formatCurrency(totalSpent);
+        $('settings-budget-input').value = String(state.weeklyBudget);
+
+        const gasInput = $('gas-url-input');
+        if (document.activeElement !== gasInput) {
+          gasInput.value = gasSettings.url;
+        }
+        $('toggle-auto-sync').checked = gasSettings.autoSync;
+
+        // カテゴリ別支出内訳
+        $('category-breakdown-list').innerHTML = CATEGORY_ORDER.map(function (catId) {
+          const cat = CATEGORIES[catId];
+          const items = state.expenses.filter(function (e) { return e.category === catId; });
+          const sum = items.reduce(function (s, e) { return s + e.amount; }, 0);
+          const pct = totalSpent > 0 ? Math.round((sum / totalSpent) * 100) : 0;
+          return (
+            '<div class="breakdown-row">' +
+              '<div class="breakdown-top">' +
+                '<span class="breakdown-label">' +
+                  '<span style="color:var(--text-muted); display:inline-flex;">' + cat.icon + '</span>' +
+                  '<span>' + cat.label + '</span>' +
+                  '<span style="font-size:11px; color:var(--text-light); font-weight:500;">(' + items.length + '件)</span>' +
+                '</span>' +
+                '<span>' +
+                  '<span style="font-size:11px; color:var(--text-light); margin-right:6px;">' + pct + '%</span>' +
+                  '<strong>¥' + formatCurrency(sum) + '</strong>' +
+                '</span>' +
+              '</div>' +
+              '<div class="progress-track" style="height:8px;">' +
+                '<div class="progress-fill ' + cat.barClass + '" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        // カテゴリフィルタピル
+        const filters = [{ id: 'all', label: 'すべて' }].concat(
+          CATEGORY_ORDER.map(function (id) { return { id: id, label: CATEGORIES[id].label }; })
+        );
+        $('history-filter-pills').innerHTML = filters.map(function (f) {
+          return '<button type="button" class="filter-pill ' + (historyFilterCategory === f.id ? 'is-active' : '') + '" data-history-filter="' + f.id + '">' + f.label + '</button>';
+        }).join('');
+
+        // 履歴リスト
+        const filtered = state.expenses
+          .filter(function (e) { return historyFilterCategory === 'all' || e.category === historyFilterCategory; })
+          .sort(function (a, b) { return b.timestamp - a.timestamp; });
+
+        $('history-count-label').textContent = filtered.length + '件';
+        const historyList = $('expense-history-list');
+        if (filtered.length === 0) {
+          historyList.innerHTML = '<div class="empty-state"><p>該当する支出記録はありません</p></div>';
+          return;
+        }
+        historyList.innerHTML = filtered.map(function (item) {
+          return createExpenseRowHTML(item, formatDateTime);
+        }).join('');
+      }
+
+      // ====================================================
+      // Googleドライブ同期（GAS自動保存・キュー制御・手動操作）
+      // ====================================================
+      function hasValidGasUrl() {
+        return GAS_URL_PATTERN.test(gasSettings.url.trim());
+      }
+
+      function getValidatedGasUrl() {
+        const url = gasSettings.url.trim();
+        if (!url) {
+          showToast('GASウェブアプリURLを入力してください', 'warn', false);
+          $('gas-url-input').focus();
+          return null;
+        }
+        if (!GAS_URL_PATTERN.test(url)) {
+          showToast('有効なGoogle Apps ScriptのURLを入力してください', 'warn', false);
+          return null;
+        }
+        return url;
+      }
+
+      function updateSyncStatusUI() {
+        const badge = $('btn-sync-badge');
+        const iconEl = $('sync-badge-icon');
+        const textEl = $('sync-badge-text');
+        const stateLabel = $('gas-sync-state-label');
+        const lastSavedEl = $('gas-last-saved-label');
+        const errBanner = $('gas-error-banner');
+        const errText = $('gas-error-text');
+
+        badge.className = 'sync-badge';
+        const urlConfigured = hasValidGasUrl();
+        let status = syncStatus;
+        if (!urlConfigured && status !== 'syncing') {
+          status = 'local';
+        }
+
+        const icons = {
+          local: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"></path></svg>',
+          pending: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>',
+          syncing: '<svg class="sync-spin" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>',
+          synced: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>',
+          error: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>'
+        };
+
+        if (status === 'syncing') {
+          badge.classList.add('is-syncing');
+          iconEl.innerHTML = icons.syncing;
+          textEl.textContent = '保存中...';
+          stateLabel.textContent = '状態：Googleドライブへ保存中...';
+          errBanner.classList.add('hidden');
+        } else if (status === 'pending') {
+          badge.classList.add('is-pending');
+          iconEl.innerHTML = icons.pending;
+          textEl.textContent = '同期待機...';
+          stateLabel.textContent = '状態：まもなく自動保存されます';
+          errBanner.classList.add('hidden');
+        } else if (status === 'synced') {
+          badge.classList.add('is-synced');
+          iconEl.innerHTML = icons.synced;
+          textEl.textContent = '同期済み';
+          stateLabel.textContent = gasSettings.autoSync ? '状態：自動同期済み' : '状態：同期済み（手動）';
+          errBanner.classList.add('hidden');
+        } else if (status === 'error') {
+          badge.classList.add('is-error');
+          iconEl.innerHTML = icons.error;
+          textEl.textContent = '同期失敗・再試行';
+          stateLabel.textContent = '状態：同期エラー（端末には保存済み）';
+          errText.textContent = syncErrorMessage || '同期に失敗しました（端末には保存済みです）';
+          errBanner.classList.remove('hidden');
+        } else {
+          iconEl.innerHTML = icons.local;
+          textEl.textContent = 'ローカルのみ';
+          stateLabel.textContent = urlConfigured
+            ? (gasSettings.autoSync ? '状態：未同期' : '状態：自動保存オフ（手動保存のみ）')
+            : '状態：ローカルのみ（URL未設定）';
+          errBanner.classList.add('hidden');
+        }
+
+        lastSavedEl.textContent = gasSettings.lastSavedAt
+          ? '最終保存 ' + formatDateTime(gasSettings.lastSavedAt)
+          : '未保存';
+      }
+
+      function scheduleAutoSync() {
+        if (!gasSettings.autoSync || !hasValidGasUrl()) {
+          if (!hasValidGasUrl()) {
+            syncStatus = 'local';
+            updateSyncStatusUI();
+          }
+          return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          syncStatus = 'error';
+          syncErrorMessage = 'オフラインのため同期できませんでした（端末には保存済み）';
+          updateSyncStatusUI();
+          return;
+        }
+
+        if (isSyncing) {
+          hasQueuedSync = true;
+          return;
+        }
+
+        if (syncDebounceTimer) {
+          clearTimeout(syncDebounceTimer);
+        }
+
+        syncStatus = 'pending';
+        updateSyncStatusUI();
+
+        syncDebounceTimer = setTimeout(function () {
+          syncDebounceTimer = null;
+          executeDriveSync({ silent: true });
+        }, AUTO_SYNC_DEBOUNCE_MS);
+      }
+
+      async function executeDriveSync(options) {
+        const opts = options || {};
+        const silent = Boolean(opts.silent);
+        const url = silent
+          ? (hasValidGasUrl() ? gasSettings.url.trim() : null)
+          : getValidatedGasUrl();
+        if (!url) return;
+
+        if (syncDebounceTimer) {
+          clearTimeout(syncDebounceTimer);
+          syncDebounceTimer = null;
+        }
+
+        if (isSyncing) {
+          hasQueuedSync = true;
+          return;
+        }
+
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+          syncStatus = 'error';
+          syncErrorMessage = 'オフラインのため同期できませんでした（端末には保存済み）';
+          updateSyncStatusUI();
+          if (!silent) showToast('オフラインです。端末には保存されています', 'warn', false);
+          return;
+        }
+
+        const saveBtn = $('btn-gas-save');
+        isSyncing = true;
+        hasQueuedSync = false;
+        syncStatus = 'syncing';
+        syncErrorMessage = '';
+        if (saveBtn) saveBtn.disabled = true;
+        updateSyncStatusUI();
+
+        try {
+          const payload = Object.assign({
+            app: 'Yutori',
+            version: 4,
+            exportedAt: new Date().toISOString()
+          }, state);
+
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+            redirect: 'follow'
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json.status !== 'ok') {
+            throw new Error(json.message || '保存エラー');
+          }
+          gasSettings.lastSavedAt = json.savedAt || new Date().toISOString();
+          saveGasSettings();
+          syncStatus = 'synced';
+          syncErrorMessage = '';
+          if (!silent) {
+            showToast('Googleドライブにバックアップを保存しました', 'success', false);
+          }
+        } catch (err) {
+          syncStatus = 'error';
+          syncErrorMessage = 'Googleドライブへの同期に失敗しました（端末には保存済み）';
+          if (!silent) {
+            showToast('Googleドライブへの保存に失敗しました（端末には保存済み）', 'error', false);
+          }
+        } finally {
+          isSyncing = false;
+          if (saveBtn) saveBtn.disabled = false;
+          updateSyncStatusUI();
+          if (hasQueuedSync) {
+            hasQueuedSync = false;
+            scheduleAutoSync();
+          }
+        }
+      }
+
+      async function testGasConnection() {
+        const url = getValidatedGasUrl();
+        if (!url) return;
+        const btn = $('btn-gas-test');
+        btn.disabled = true;
+        btn.textContent = '確認中...';
+
+        try {
+          const sep = url.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(url + sep + 'action=ping', {
+            method: 'GET',
+            redirect: 'follow'
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+          if (json.status === 'ok') {
+            showToast('Googleドライブ（GAS）に正常に接続できました', 'success', false);
+          } else {
+            throw new Error(json.message || '接続エラー');
+          }
+        } catch (err) {
+          showToast('接続に失敗しました。URLとデプロイ権限（全員）を確認してください', 'error', false);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '接続テスト';
+        }
+      }
+
+      async function loadFromGoogleDrive() {
+        const url = getValidatedGasUrl();
+        if (!url) return;
+        const btn = $('btn-gas-load');
+        btn.disabled = true;
+
+        try {
+          const sep = url.indexOf('?') >= 0 ? '&' : '?';
+          const res = await fetch(url + sep + 'action=load', {
+            method: 'GET',
+            redirect: 'follow'
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const json = await res.json();
+
+          if (json.status === 'empty') {
+            showToast('Googleドライブにまだバックアップがありません', 'warn', false);
+            return;
+          }
+          if (json.status !== 'ok' || !json.data) {
+            throw new Error(json.message || '読み込みエラー');
+          }
+
+          const normalized = normalizeStateData(json.data);
+          const updatedLabel = json.updatedAt ? formatDateTime(json.updatedAt) : '不明';
+
+          openConfirmModal({
+            title: 'Googleドライブから復元しますか？',
+            body:
+              'ドライブ上のバックアップ（更新：' + escapeHTML(updatedLabel) + '）を読み込みます。<br>' +
+              '・週予算：¥' + formatCurrency(normalized.weeklyBudget) + '<br>' +
+              '・支出：' + normalized.expenses.length + '件 ／ 保留：' + normalized.pendingItems.length + '件<br>' +
+              '・累計セーブ：¥' + formatCurrency(normalized.savedTotal) + '<br><br>' +
+              '復元後もトーストの「取り消す」から元に戻せます。',
+            okLabel: '復元する',
+            onConfirm: function () {
+              applyRestoredData(normalized, 'Googleドライブ');
+            }
+          });
+        } catch (err) {
+          showToast('Googleドライブからの読み込みに失敗しました', 'error', false);
+        } finally {
+          btn.disabled = false;
+        }
+      }
+
+      // ====================================================
+      // JSONファイル書き出し・復元・クリップボードコピー
+      // ====================================================
+      function exportJsonFile() {
+        try {
+          const now = new Date();
+          const yyyy = now.getFullYear();
+          const mm = String(now.getMonth() + 1).padStart(2, '0');
+          const dd = String(now.getDate()).padStart(2, '0');
+          const fileName = 'yutori_backup_' + yyyy + '-' + mm + '-' + dd + '.json';
+
+          const payload = Object.assign({
+            app: 'Yutori',
+            version: 4,
+            exportedAt: now.toISOString()
+          }, state);
+
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast(fileName + ' を書き出しました', 'success', false);
+        } catch (err) {
+          showToast('JSONファイルの書き出しに失敗しました', 'error', false);
+        }
+      }
+
+      function handleJsonFileSelected(file) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            const parsed = JSON.parse(String(reader.result || ''));
+            const normalized = normalizeStateData(parsed);
+            openConfirmModal({
+              title: 'JSONファイルから復元しますか？',
+              body:
+                '選択したファイル「' + escapeHTML(file.name) + '」を読み込みます。<br>' +
+                '・週予算：¥' + formatCurrency(normalized.weeklyBudget) + '<br>' +
+                '・支出：' + normalized.expenses.length + '件 ／ 保留：' + normalized.pendingItems.length + '件<br>' +
+                '・累計セーブ：¥' + formatCurrency(normalized.savedTotal) + '<br><br>' +
+                '復元後もトーストの「取り消す」から元に戻せます。',
+              okLabel: '復元する',
+              onConfirm: function () {
+                applyRestoredData(normalized, 'JSONファイル');
+              }
+            });
+          } catch (err) {
+            showToast('有効なYutoriのバックアップJSONではありません', 'error', false);
+          }
+        };
+        reader.onerror = function () {
+          showToast('ファイルの読み込みに失敗しました', 'error', false);
+        };
+        reader.readAsText(file, 'UTF-8');
+      }
+
+      function copyTextToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          if (ok) {
+            showToast('GASコードをコピーしました', 'success', false);
+            return;
+          }
+        } catch (err) {
+          // フォールバックへ
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text)
+            .then(function () { showToast('GASコードをコピーしました', 'success', false); })
+            .catch(function () { showToast('コピーに失敗しました。手動で選択してください', 'warn', false); });
+        } else {
+          showToast('コピーに失敗しました。手動で選択してください', 'warn', false);
+        }
+      }
+
+      // ====================================================
+      // タブ切替
+      // ====================================================
+      function switchTab(tabName) {
+        currentTab = tabName;
+        const map = {
+          home: ['tab-home', 'nav-home'],
+          cooldown: ['tab-cooldown', 'nav-cooldown'],
+          history: ['tab-history', 'nav-history']
+        };
+        Object.keys(map).forEach(function (key) {
+          const secEl = $(map[key][0]);
+          const navEl = $(map[key][1]);
+          if (secEl) secEl.classList.toggle('hidden', key !== tabName);
+          if (navEl) navEl.classList.toggle('is-active', key === tabName);
+        });
+        if (tabName === 'cooldown') tickPendingTimers();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      // ====================================================
+      // イベントリスナー登録（すべてaddEventListener・デリゲーション）
+      // ====================================================
+      function bindEvents() {
+        // ボトムナビゲーション
+        $('nav-home').addEventListener('click', function () { switchTab('home'); });
+        $('nav-cooldown').addEventListener('click', function () { switchTab('cooldown'); });
+        $('nav-history').addEventListener('click', function () { switchTab('history'); });
+
+        // ヘッダー同期ステータスバッジ
+        $('btn-sync-badge').addEventListener('click', function () {
+          if ((syncStatus === 'error' || syncStatus === 'pending') && hasValidGasUrl()) {
+            executeDriveSync({ silent: false });
+            return;
+          }
+          switchTab('history');
+          setTimeout(function () {
+            const sec = $('drive-sync-section');
+            if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 60);
+        });
+
+        // ホーム：ワンタッププリセット
+        document.querySelectorAll('[data-preset-amount]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            addExpense(btn.dataset.presetAmount, btn.dataset.presetCat, btn.dataset.presetLabel);
+          });
+        });
+
+        // ホーム：金額加算・クリア
+        const amountInput = $('expense-amount-input');
+        const noteInput = $('expense-note-input');
+
+        document.querySelectorAll('[data-add-amount]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const cur = parseInt(amountInput.value, 10) || 0;
+            amountInput.value = String(cur + parseInt(btn.dataset.addAmount, 10));
+          });
+        });
+
+        $('btn-clear-amount').addEventListener('click', function () {
+          amountInput.value = '';
+          amountInput.focus();
+        });
+
+        // ホーム：カテゴリ選択
+        $('home-category-chips').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-home-cat]');
+          if (!btn) return;
+          homeSelectedCategory = btn.dataset.homeCat;
+          renderCategoryChips('home-category-chips', homeSelectedCategory, 'home-cat');
+        });
+
+        // ホーム：支出記録
+        function submitHomeExpense() {
+          if (addExpense(amountInput.value, homeSelectedCategory, noteInput.value)) {
+            amountInput.value = '';
+            noteInput.value = '';
+          }
+        }
+        $('btn-add-expense').addEventListener('click', submitHomeExpense);
+        amountInput.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') submitHomeExpense();
+        });
+
+        // 支出削除（今日・履歴共通）
+        ['today-expense-list', 'expense-history-list'].forEach(function (listId) {
+          $(listId).addEventListener('click', function (e) {
+            const delBtn = e.target.closest('[data-delete-expense]');
+            if (delBtn) deleteExpense(delBtn.dataset.deleteExpense);
+          });
+        });
+
+        // クールダウン：カテゴリ・金額・チェックリスト・ボタン
+        $('cooldown-category-chips').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-cooldown-cat]');
+          if (!btn) return;
+          cooldownSelectedCategory = btn.dataset.cooldownCat;
+          renderCategoryChips('cooldown-category-chips', cooldownSelectedCategory, 'cooldown-cat');
+          renderSameCategoryAlert();
+        });
+
+        $('cooldown-amount-input').addEventListener('input', updateImpactPreview);
+
+        $('cooldown-checklist').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-check-id]');
+          if (!btn) return;
+          const id = btn.dataset.checkId;
+          if (cooldownCheckedIds.has(id)) cooldownCheckedIds.delete(id);
+          else cooldownCheckedIds.add(id);
+          renderChecklist();
+        });
+
+        $('btn-add-pending').addEventListener('click', addPendingItem);
+        $('btn-save-immediate').addEventListener('click', saveImmediateFromForm);
+
+        // クールダウン：保留リスト操作
+        $('pending-list').addEventListener('click', function (e) {
+          const saveBtn = e.target.closest('[data-pending-save]');
+          if (saveBtn) { resolvePendingSave(saveBtn.dataset.pendingSave); return; }
+          const buyBtn = e.target.closest('[data-pending-buy]');
+          if (buyBtn) { resolvePendingBuy(buyBtn.dataset.pendingBuy); return; }
+          const delBtn = e.target.closest('[data-pending-delete]');
+          if (delBtn) deletePendingItem(delBtn.dataset.pendingDelete);
+        });
+
+        // 履歴・設定：フィルタ・予算更新・週リセット
+        $('history-filter-pills').addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-history-filter]');
+          if (!btn) return;
+          historyFilterCategory = btn.dataset.historyFilter;
+          renderHistoryAndSettingsTab();
+        });
+
+        $('btn-save-budget').addEventListener('click', function () {
+          const val = parseInt($('settings-budget-input').value, 10);
+          if (isNaN(val) || val < 100) {
+            showToast('100円以上の予算を入力してください', 'warn', false);
+            return;
+          }
+          pushUndoSnapshot();
+          state.weeklyBudget = val;
+          saveState();
+          renderAll();
+          showToast('週次予算を ¥' + formatCurrency(val) + ' に更新しました', 'success', true);
+        });
+
+        $('btn-open-reset').addEventListener('click', function () {
+          openConfirmModal({
+            title: '週リセットを実行しますか？',
+            body: '今週の支出履歴がリセットされ、残り日数が7日間に戻ります。<br><strong>累計セーブ金額・保留リスト・GAS設定はそのまま残ります。</strong>',
+            okLabel: 'リセットする',
+            onConfirm: function () {
+              pushUndoSnapshot();
+              state.expenses = [];
+              state.weekStartDate = getTodayMidnight();
+              saveState();
+              renderAll();
+              showToast('新しい1週間がスタートしました。無理なくいきましょう', 'success', true);
+            }
+          });
+        });
+
+        // Googleドライブ同期（GAS）
+        const gasInput = $('gas-url-input');
+        function handleGasUrlUpdate() {
+          gasSettings.url = gasInput.value.trim();
+          saveGasSettings();
+          if (!hasValidGasUrl()) syncStatus = 'local';
+          updateSyncStatusUI();
+        }
+        gasInput.addEventListener('input', handleGasUrlUpdate);
+        gasInput.addEventListener('change', handleGasUrlUpdate);
+        gasInput.addEventListener('blur', handleGasUrlUpdate);
+
+        $('toggle-auto-sync').addEventListener('change', function (e) {
+          gasSettings.autoSync = e.target.checked;
+          saveGasSettings();
+          if (gasSettings.autoSync && hasValidGasUrl()) {
+            showToast('自動保存をオンにしました', 'success', false);
+            scheduleAutoSync();
+          } else {
+            if (syncDebounceTimer) {
+              clearTimeout(syncDebounceTimer);
+              syncDebounceTimer = null;
+            }
+            if (syncStatus === 'pending') {
+              syncStatus = gasSettings.lastSavedAt ? 'synced' : 'local';
+            }
+            updateSyncStatusUI();
+            showToast('自動保存をオフにしました（手動保存のみ）', 'info', false);
+          }
+        });
+
+        $('btn-gas-test').addEventListener('click', testGasConnection);
+        $('btn-gas-save').addEventListener('click', function () { executeDriveSync({ silent: false }); });
+        $('btn-gas-retry').addEventListener('click', function () { executeDriveSync({ silent: false }); });
+        $('btn-gas-load').addEventListener('click', loadFromGoogleDrive);
+
+        window.addEventListener('online', function () {
+          if ((syncStatus === 'error' || syncStatus === 'pending') && gasSettings.autoSync && hasValidGasUrl()) {
+            scheduleAutoSync();
+          }
+        });
+
+        // GAS設定モーダル
+        const gasModal = $('modal-gas-code');
+        $('btn-open-gas-modal').addEventListener('click', function () { gasModal.classList.remove('hidden'); });
+        $('btn-close-gas-modal').addEventListener('click', function () { gasModal.classList.add('hidden'); });
+        $('btn-close-gas-modal-bottom').addEventListener('click', function () { gasModal.classList.add('hidden'); });
+        gasModal.addEventListener('click', function (e) {
+          if (e.target === gasModal) gasModal.classList.add('hidden');
+        });
+        $('btn-copy-gas-code').addEventListener('click', function () {
+          copyTextToClipboard(GAS_SCRIPT_TEMPLATE);
+        });
+
+        // JSONファイル書き出し・復元
+        $('btn-json-export').addEventListener('click', exportJsonFile);
+        const fileInput = $('json-file-input');
+        $('btn-json-import').addEventListener('click', function () {
+          fileInput.value = '';
+          fileInput.click();
+        });
+        fileInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (file) handleJsonFileSelected(file);
+        });
+
+        // 確認モーダル
+        const confirmModal = $('modal-confirm');
+        $('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+        $('btn-confirm-ok').addEventListener('click', function () {
+          const cb = pendingConfirmCallback;
+          closeConfirmModal();
+          if (cb) cb();
+        });
+        confirmModal.addEventListener('click', function (e) {
+          if (e.target === confirmModal) closeConfirmModal();
+        });
+      }
+
+      // ====================================================
+      // 初期化（DOMContentLoaded または即時実行）
+      // ====================================================
+      function init() {
+        const gasCodeEl = $('gas-code-display');
+        if (gasCodeEl) gasCodeEl.textContent = GAS_SCRIPT_TEMPLATE;
+
+        loadAllStorage();
+        syncStatus = (hasValidGasUrl() && gasSettings.lastSavedAt) ? 'synced' : 'local';
+        bindEvents();
+        renderAll();
+        setInterval(tickPendingTimers, 15000);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
