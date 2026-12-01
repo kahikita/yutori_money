@@ -1207,6 +1207,152 @@
       color: #FFFFFF;
     }
 
+    /* 期間セレクター・アーカイブ閲覧バー・月別サマリー */
+    .period-selector-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .period-nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--bg-app);
+      border: 1.5px solid var(--border-soft);
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .period-nav-btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    .period-select {
+      flex: 1;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border-soft);
+      background: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    .period-select:focus {
+      border-color: var(--sage);
+      background: var(--bg-card);
+    }
+
+    .archive-banner {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .archive-banner-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .archive-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--sage-soft);
+      border: 1px solid var(--sage-border);
+      color: var(--sage-dark);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .archive-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .archive-stat-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 4px;
+    }
+
+    .archive-stat-label {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .archive-stat-val {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-top: 2px;
+    }
+
+    .archive-stat-val.is-over {
+      color: var(--terracotta);
+    }
+
+    .archive-stat-val.is-safe {
+      color: var(--sage-dark);
+    }
+
+    .monthly-row {
+      background: var(--bg-app);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius-md);
+      padding: 11px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .monthly-left {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .monthly-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .monthly-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .monthly-amount {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      white-space: nowrap;
+    }
+
     .toggle-row {
       display: flex;
       align-items: center;
@@ -1813,23 +1959,83 @@
            ==================================================== -->
       <section id="tab-history" class="tab-section hidden">
 
+        <!-- 0. 期間セレクター（今週／過去アーカイブ切り替え） -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">表示する期間</h2>
+            <span class="section-sub" id="archive-count-label">アーカイブ 0件</span>
+          </div>
+
+          <div class="period-selector-row">
+            <button type="button" id="btn-period-prev" class="period-nav-btn" aria-label="前の期間へ">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6"></polyline>
+              </svg>
+            </button>
+            <select id="period-select" class="period-select" aria-label="表示する週を選択"></select>
+            <button type="button" id="btn-period-next" class="period-nav-btn" aria-label="次の期間へ">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6"></polyline>
+              </svg>
+            </button>
+          </div>
+
+          <div id="archive-viewer-banner" class="archive-banner hidden">
+            <div class="archive-banner-top">
+              <span class="archive-badge">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="21 8 21 21 3 21 3 8"></polyline>
+                  <rect x="1" y="3" width="22" height="5"></rect>
+                </svg>
+                <span>アーカイブ閲覧中</span>
+              </span>
+              <button type="button" id="btn-delete-archive" class="btn btn-terracotta-soft btn-sm" style="width:auto; padding:5px 10px; font-size:11px;">
+                この週を削除
+              </button>
+            </div>
+            <div class="archive-stats-grid">
+              <div class="archive-stat-box">
+                <p class="archive-stat-label">週予算</p>
+                <p class="archive-stat-val" id="archive-stat-budget">¥0</p>
+              </div>
+              <div class="archive-stat-box">
+                <p class="archive-stat-label">合計支出</p>
+                <p class="archive-stat-val" id="archive-stat-spent">¥0</p>
+              </div>
+              <div class="archive-stat-box">
+                <p class="archive-stat-label" id="archive-stat-diff-label">残額</p>
+                <p class="archive-stat-val" id="archive-stat-diff">¥0</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <!-- 1. カテゴリ別支出内訳カード -->
         <div class="card">
           <div class="card-header-row">
-            <h2 class="card-title">今週のカテゴリ別内訳</h2>
+            <h2 class="card-title" id="breakdown-title">今週のカテゴリ別内訳</h2>
             <span style="font-size:13px; font-weight:800;">合計 ¥<span id="breakdown-total">0</span></span>
           </div>
           <div id="category-breakdown-list" style="display:flex; flex-direction:column; gap:11px;"></div>
         </div>
 
-        <!-- 2. 今週の支出履歴カード -->
+        <!-- 2. 支出履歴カード -->
         <div class="card">
           <div class="card-header-row">
-            <h2 class="card-title">今週の支出履歴</h2>
+            <h2 class="card-title" id="history-title">今週の支出履歴</h2>
             <span class="section-sub" id="history-count-label">0件</span>
           </div>
           <div class="filter-scroll" id="history-filter-pills"></div>
           <div class="list-stack" id="expense-history-list"></div>
+        </div>
+
+        <!-- 2.5. 月別サマリーカード -->
+        <div class="card">
+          <div class="card-header-row">
+            <h2 class="card-title">月別サマリー</h2>
+            <span class="section-sub">今週＋アーカイブ合算</span>
+          </div>
+          <div class="list-stack" id="monthly-summary-list"></div>
         </div>
 
         <!-- 3. 週次予算と週リセットカード -->
@@ -1850,13 +2056,13 @@
           <hr class="divider">
 
           <div class="stack-sm">
-            <p class="card-desc">新しい週を始めるときに今週の支出履歴をクリアします。累計セーブ金額・保留リスト・GAS設定はそのまま残ります。</p>
+            <p class="card-desc">新しい週を始めるときに今週の支出をアーカイブへ自動保存し、新しい1週間をスタートします。累計セーブ金額・保留リスト・GAS設定はそのまま残ります。</p>
             <button type="button" id="btn-open-reset" class="btn btn-terracotta-soft btn-sm">
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="23 4 23 10 17 10"></polyline>
                 <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
               </svg>
-              <span>週リセット</span>
+              <span>週リセット（今週をアーカイブして開始）</span>
             </button>
           </div>
         </div>
@@ -2216,6 +2422,7 @@
       let cooldownSelectedCategory = 'hobby';
       let cooldownCheckedIds = new Set();
       let historyFilterCategory = 'all';
+      let selectedPeriodId = 'current';
       let pendingConfirmCallback = null;
       let toastTimer = null;
 
@@ -2225,6 +2432,7 @@
           weekStartDate: getTodayMidnight(),
           expenses: [],
           pendingItems: [],
+          archives: [],
           savedTotal: 0,
           savedCount: 0
         };
@@ -2294,6 +2502,12 @@
         const hh = String(d.getHours()).padStart(2, '0');
         const mm = String(d.getMinutes()).padStart(2, '0');
         return m + '/' + day + ' ' + hh + ':' + mm;
+      }
+
+      function formatShortDate(ts) {
+        const d = new Date(ts);
+        if (isNaN(d.getTime())) return '';
+        return (d.getMonth() + 1) + '/' + d.getDate();
       }
 
       function formatTimeOnly(ts) {
@@ -2370,12 +2584,44 @@
             };
           });
 
-        const parsedWeekStart = Number(raw.weekStartDate);
+        const rawArchives = Array.isArray(raw.archives) ? raw.archives : [];
+        const archives = rawArchives
+          .filter(function (a) { return a && typeof a === 'object'; })
+          .map(function (a) {
+            const archExpenses = Array.isArray(a.expenses)
+              ? a.expenses
+                  .filter(function (e) { return e && Number(e.amount) > 0; })
+                  .map(function (e) {
+                    return {
+                      id: String(e.id || generateId()),
+                      amount: Math.round(Number(e.amount)),
+                      category: normalizeCategory(e.category),
+                      note: String(e.note || e.memo || '').slice(0, 60),
+                      timestamp: Number(e.timestamp) || Date.now()
+                    };
+                  })
+              : [];
+            const calcTotal = archExpenses.reduce(function (s, e) { return s + e.amount; }, 0);
+            const parsedStart = Number(a.startDate) || Date.parse(a.startDate) || Date.now();
+            const parsedEnd = Number(a.endDate) || Date.parse(a.endDate) || parsedStart;
+            const archBudget = Number(a.budget);
+            return {
+              id: String(a.id || generateId()),
+              startDate: parsedStart,
+              endDate: parsedEnd,
+              budget: (Number.isFinite(archBudget) && archBudget >= 100) ? Math.round(archBudget) : weeklyBudget,
+              totalSpent: Number.isFinite(Number(a.totalSpent)) ? Math.round(Number(a.totalSpent)) : calcTotal,
+              expenses: archExpenses
+            };
+          });
+
+        const parsedWeekStart = Number(raw.weekStartDate) || Date.parse(raw.weekStartDate);
         return {
           weeklyBudget: weeklyBudget,
           weekStartDate: (Number.isFinite(parsedWeekStart) && parsedWeekStart > 0) ? parsedWeekStart : defaults.weekStartDate,
           expenses: expenses,
           pendingItems: pendingItems,
+          archives: archives,
           savedTotal: Math.max(0, Math.round(Number(raw.savedTotal) || 0)),
           savedCount: Math.max(0, Math.round(Number(raw.savedCount) || 0))
         };
@@ -2718,12 +2964,19 @@
           const active = catId === selectedId ? 'is-active' : '';
           return '<button type="button" class="cat-chip ' + active + '" data-' + attrName + '="' + cat.id + '">' +
             cat.icon + '<span>' + cat.label + '</span></button>';
-        }).join('');
-      }
-
-      function createExpenseRowHTML(item, timeFormatter) {
+      function createExpenseRowHTML(item, timeFormatter, readOnly) {
         const cat = getCategory(item.category);
         const title = item.note ? escapeHTML(item.note) : cat.label;
+        const deleteBtnHTML = readOnly
+          ? ''
+          : '<button type="button" class="icon-btn" data-delete-expense="' + item.id + '" aria-label="削除">' +
+              '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+                '<polyline points="3 6 5 6 21 6"></polyline>' +
+                '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>' +
+                '<path d="M10 11v6"></path>' +
+                '<path d="M14 11v6"></path>' +
+              '</svg>' +
+            '</button>';
         return (
           '<div class="expense-item">' +
             '<div class="expense-left">' +
@@ -2735,14 +2988,7 @@
             '</div>' +
             '<div class="expense-right">' +
               '<span class="expense-amount">-¥' + formatCurrency(item.amount) + '</span>' +
-              '<button type="button" class="icon-btn" data-delete-expense="' + item.id + '" aria-label="削除">' +
-                '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
-                  '<polyline points="3 6 5 6 21 6"></polyline>' +
-                  '<path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>' +
-                  '<path d="M10 11v6"></path>' +
-                  '<path d="M14 11v6"></path>' +
-                '</svg>' +
-              '</button>' +
+              deleteBtnHTML +
             '</div>' +
           '</div>'
         );
@@ -2772,188 +3018,170 @@
       }
 
       // ====================================================
-      // タブ2：クールダウン描画
+      // タブ3：履歴・設定描画（期間切替・アーカイブ・月別サマリー）
       // ====================================================
-      function renderCooldownTab() {
-        $('saved-total-amount').textContent = formatCurrency(state.savedTotal);
-        $('saved-count-label').textContent = String(state.savedCount);
-        renderSameCategoryAlert();
-        updateImpactPreview();
-        renderChecklist();
-        renderPendingList();
-      }
-
-      function renderSameCategoryAlert() {
-        const box = $('same-category-alert');
-        const cat = getCategory(cooldownSelectedCategory);
-        const spentItems = state.expenses.filter(function (e) { return e.category === cooldownSelectedCategory; });
-        const spentCount = spentItems.length;
-        const spentSum = spentItems.reduce(function (s, e) { return s + e.amount; }, 0);
-        const pendingCount = state.pendingItems.filter(function (c) { return c.category === cooldownSelectedCategory; }).length;
-
-        if (spentCount === 0 && pendingCount === 0) {
-          box.classList.add('hidden');
-          return;
+      function renderHistoryAndSettingsTab() {
+        const archives = Array.isArray(state.archives) ? state.archives : [];
+        let activeArchive = null;
+        if (selectedPeriodId !== 'current') {
+          activeArchive = archives.find(function (a) { return a.id === selectedPeriodId; }) || null;
+          if (!activeArchive) selectedPeriodId = 'current';
         }
 
-        box.classList.remove('hidden');
-        const isHeavy = spentCount >= 3 || (spentCount >= 2 && pendingCount >= 1);
-        box.className = 'notice-box ' + (isHeavy ? 'is-terracotta' : 'is-mustard');
+        const isArchive = Boolean(activeArchive);
+        const targetExpenses = isArchive ? activeArchive.expenses : state.expenses;
+        const totalSpent = targetExpenses.reduce(function (s, e) { return s + e.amount; }, 0);
 
-        const parts = [];
-        if (spentCount > 0) parts.push('今週 ' + spentCount + '件（¥' + formatCurrency(spentSum) + '）使用済み');
-        if (pendingCount > 0) parts.push('保留中 ' + pendingCount + '件');
+        // 期間セレクター描画
+        $('archive-count-label').textContent = 'アーカイブ ' + archives.length + '件';
+        const periodSelect = $('period-select');
+        const optionsHTML = ['<option value="current">今週（現在）</option>'].concat(
+          archives.map(function (a) {
+            const range = formatShortDate(a.startDate) + ' 〜 ' + formatShortDate(a.endDate);
+            return '<option value="' + escapeHTML(a.id) + '">' + escapeHTML(range) + '（¥' + formatCurrency(a.totalSpent) + '）</option>';
+          })
+        ).join('');
+        periodSelect.innerHTML = optionsHTML;
+        periodSelect.value = selectedPeriodId;
 
-        box.innerHTML =
-          '<svg width="16" height="16" style="flex-shrink:0; margin-top:2px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>' +
-          '<div><strong>「' + cat.label + '」はすでに ' + parts.join(' ／ ') + ' です。</strong><br>' +
-          '<span style="font-size:11px;">同じカテゴリの買いすぎを防ぐため、まずは24時間おいてみましょう。</span></div>';
-      }
+        // 前へ（過去へ）／次へ（新しい方へ）ボタンの有効状態
+        const periodIds = ['current'].concat(archives.map(function (a) { return a.id; }));
+        const currentIdx = periodIds.indexOf(selectedPeriodId);
+        $('btn-period-prev').disabled = (currentIdx < 0 || currentIdx >= periodIds.length - 1);
+        $('btn-period-next').disabled = (currentIdx <= 0);
 
-      function updateImpactPreview() {
-        const price = parseInt($('cooldown-amount-input').value, 10);
-        const box = $('impact-preview-box');
-        const textEl = $('impact-text');
-        const subEl = $('impact-subtext');
-        const barEl = $('impact-bar');
-
-        if (!price || price <= 0) {
-          box.classList.add('hidden');
-          return;
-        }
-
-        box.classList.remove('hidden');
-        const remaining = getRemainingBudget();
-        const after = remaining - price;
-
-        if (remaining <= 0) {
-          box.className = 'impact-box is-terracotta';
-          textEl.textContent = 'すでに今週の予算を使い切っています（+¥' + formatCurrency(price) + ' 超過）';
-          barEl.style.width = '100%';
-          barEl.style.background = 'var(--terracotta)';
-          subEl.textContent = '購入後の残額：-¥' + formatCurrency(Math.abs(after)) + '（来週に回すのも素敵な選択です）';
-          return;
-        }
-
-        const ratio = Math.round((price / remaining) * 100);
-        barEl.style.width = Math.min(100, ratio) + '%';
-
-        if (ratio >= 100) {
-          box.className = 'impact-box is-terracotta';
-          barEl.style.background = 'var(--terracotta)';
-          textEl.textContent = '今週の残り予算の ' + ratio + '% を消費します（予算オーバー）';
-          subEl.textContent = '購入後の残額：-¥' + formatCurrency(Math.abs(after));
-        } else if (ratio >= 40) {
-          box.className = 'impact-box is-mustard';
-          barEl.style.background = 'var(--mustard)';
-          textEl.textContent = '今週の残り予算の ' + ratio + '% が減ります';
-          subEl.textContent = '購入後の残額：¥' + formatCurrency(after);
+        // アーカイブ閲覧中バナー
+        const banner = $('archive-viewer-banner');
+        if (isArchive) {
+          banner.classList.remove('hidden');
+          const diff = activeArchive.budget - activeArchive.totalSpent;
+          $('archive-stat-budget').textContent = '¥' + formatCurrency(activeArchive.budget);
+          $('archive-stat-spent').textContent = '¥' + formatCurrency(activeArchive.totalSpent);
+          $('archive-stat-diff-label').textContent = diff >= 0 ? '残額' : '超過';
+          const diffEl = $('archive-stat-diff');
+          diffEl.textContent = (diff >= 0 ? '¥' : '-¥') + formatCurrency(Math.abs(diff));
+          diffEl.className = 'archive-stat-val ' + (diff >= 0 ? 'is-safe' : 'is-over');
         } else {
-          box.className = 'impact-box is-sage';
-          barEl.style.background = 'var(--sage)';
-          textEl.textContent = '今週の残り予算の ' + ratio + '% が減ります';
-          subEl.textContent = '購入後の残額：¥' + formatCurrency(after);
+          banner.classList.add('hidden');
         }
-      }
 
-      function renderChecklist() {
-        const listEl = $('cooldown-checklist');
-        listEl.innerHTML = CHECKLIST_ITEMS.map(function (item) {
-          const checked = cooldownCheckedIds.has(item.id);
+        $('breakdown-title').textContent = isArchive ? 'この週のカテゴリ別内訳' : '今週のカテゴリ別内訳';
+        $('history-title').textContent = isArchive ? 'この週の支出履歴' : '今週の支出履歴';
+        $('breakdown-total').textContent = formatCurrency(totalSpent);
+        $('settings-budget-input').value = String(state.weeklyBudget);
+
+        const gasInput = $('gas-url-input');
+        if (document.activeElement !== gasInput) {
+          gasInput.value = gasSettings.url;
+        }
+        $('toggle-auto-sync').checked = gasSettings.autoSync;
+
+        // カテゴリ別支出内訳
+        $('category-breakdown-list').innerHTML = CATEGORY_ORDER.map(function (catId) {
+          const cat = CATEGORIES[catId];
+          const items = targetExpenses.filter(function (e) { return e.category === catId; });
+          const sum = items.reduce(function (s, e) { return s + e.amount; }, 0);
+          const pct = totalSpent > 0 ? Math.round((sum / totalSpent) * 100) : 0;
           return (
-            '<button type="button" class="check-item-btn ' + (checked ? 'is-checked' : '') + '" data-check-id="' + item.id + '">' +
-              '<span class="check-square">' +
-                (checked ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>' : '') +
-              '</span>' +
-              '<span>' + item.text + '</span>' +
-            '</button>'
+            '<div class="breakdown-row">' +
+              '<div class="breakdown-top">' +
+                '<span class="breakdown-label">' +
+                  '<span style="color:var(--text-muted); display:inline-flex;">' + cat.icon + '</span>' +
+                  '<span>' + cat.label + '</span>' +
+                  '<span style="font-size:11px; color:var(--text-light); font-weight:500;">(' + items.length + '件)</span>' +
+                '</span>' +
+                '<span>' +
+                  '<span style="font-size:11px; color:var(--text-light); margin-right:6px;">' + pct + '%</span>' +
+                  '<strong>¥' + formatCurrency(sum) + '</strong>' +
+                '</span>' +
+              '</div>' +
+              '<div class="progress-track" style="height:8px;">' +
+                '<div class="progress-fill ' + cat.barClass + '" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</div>'
           );
         }).join('');
 
-        const count = cooldownCheckedIds.size;
-        const badge = $('checklist-count-badge');
-        const verdict = $('checklist-verdict');
-        const verdictText = $('checklist-verdict-text');
+        // カテゴリフィルタピル
+        const filters = [{ id: 'all', label: 'すべて' }].concat(
+          CATEGORY_ORDER.map(function (id) { return { id: id, label: CATEGORIES[id].label }; })
+        );
+        $('history-filter-pills').innerHTML = filters.map(function (f) {
+          return '<button type="button" class="filter-pill ' + (historyFilterCategory === f.id ? 'is-active' : '') + '" data-history-filter="' + f.id + '">' + f.label + '</button>';
+        }).join('');
 
-        badge.textContent = count + ' / 4';
-        badge.className = 'checklist-badge';
-        verdict.className = 'checklist-verdict';
+        // 履歴リスト
+        const filtered = targetExpenses
+          .filter(function (e) { return historyFilterCategory === 'all' || e.category === historyFilterCategory; })
+          .sort(function (a, b) { return b.timestamp - a.timestamp; });
 
-        if (count === 4) {
-          badge.classList.add('is-good');
-          verdict.classList.add('is-good');
-          verdictText.textContent = '納得して選べそうです。予算に無理がなければ前向きに検討できます';
-        } else if (count >= 2) {
-          badge.classList.add('is-mid');
-          verdictText.textContent = '少し迷いどころ。いったん24時間おいて、冷静になってから判断しましょう';
+        $('history-count-label').textContent = filtered.length + '件';
+        const historyList = $('expense-history-list');
+        if (filtered.length === 0) {
+          historyList.innerHTML = '<div class="empty-state"><p>該当する支出記録はありません</p></div>';
         } else {
-          verdictText.textContent = '衝動買いのサインかも。いまは見送るか、まずは24時間保留がおすすめです';
+          historyList.innerHTML = filtered.map(function (item) {
+            return createExpenseRowHTML(item, formatDateTime, isArchive);
+          }).join('');
         }
+
+        // 月別サマリー描画
+        renderMonthlySummary();
       }
 
-      function renderPendingList() {
-        $('pending-count-label').textContent = state.pendingItems.length + '件';
-        const summaryWrap = $('pending-summary-wrap');
-        const listEl = $('pending-list');
+      function renderMonthlySummary() {
+        const listEl = $('monthly-summary-list');
+        if (!listEl) return;
 
-        if (state.pendingItems.length === 0) {
-          summaryWrap.classList.add('hidden');
-          listEl.innerHTML =
-            '<div class="empty-state">' +
-              '<p>現在保留中のアイテムはありません</p>' +
-              '<p>欲しいと思ったら、まずここに入れて頭を冷やしましょう</p>' +
-            '</div>';
+        const allExpenses = state.expenses.slice();
+        (state.archives || []).forEach(function (a) {
+          if (Array.isArray(a.expenses)) {
+            a.expenses.forEach(function (e) { allExpenses.push(e); });
+          }
+        });
+
+        if (allExpenses.length === 0) {
+          listEl.innerHTML = '<div class="empty-state"><p>まだ集計できる支出記録はありません</p></div>';
           return;
         }
 
-        const counts = {};
-        state.pendingItems.forEach(function (c) {
-          counts[c.category] = (counts[c.category] || 0) + 1;
+        const monthMap = {};
+        allExpenses.forEach(function (e) {
+          const d = new Date(e.timestamp);
+          if (isNaN(d.getTime())) return;
+          const y = d.getFullYear();
+          const m = d.getMonth() + 1;
+          const key = y + '-' + String(m).padStart(2, '0');
+          if (!monthMap[key]) {
+            monthMap[key] = { key: key, label: y + '年' + m + '月', total: 0, count: 0, catTotals: {} };
+          }
+          monthMap[key].total += e.amount;
+          monthMap[key].count += 1;
+          monthMap[key].catTotals[e.category] = (monthMap[key].catTotals[e.category] || 0) + e.amount;
         });
 
-        summaryWrap.classList.remove('hidden');
-        summaryWrap.innerHTML = CATEGORY_ORDER
-          .filter(function (catId) { return counts[catId] > 0; })
-          .map(function (catId) {
-            const cat = CATEGORIES[catId];
-            const cnt = counts[catId];
-            return '<span class="summary-chip ' + (cnt >= 2 ? 'is-multi' : '') + '">' +
-              cat.icon + '<span>' + cat.label + '</span><strong>' + cnt + '件</strong></span>';
-          }).join('');
+        const sortedMonths = Object.keys(monthMap)
+          .sort(function (a, b) { return a < b ? 1 : -1; })
+          .slice(0, 6)
+          .map(function (k) { return monthMap[k]; });
 
-        const sorted = state.pendingItems.slice().sort(function (a, b) { return b.createdAt - a.createdAt; });
-        listEl.innerHTML = sorted.map(function (item) {
-          const cat = getCategory(item.category);
-          const timing = formatPendingTiming(item.createdAt);
-          const displayName = item.name ? escapeHTML(item.name) : cat.label + 'の検討アイテム';
-
+        listEl.innerHTML = sortedMonths.map(function (m) {
+          let topCatId = 'other';
+          let topCatSum = -1;
+          Object.keys(m.catTotals).forEach(function (catId) {
+            if (m.catTotals[catId] > topCatSum) {
+              topCatSum = m.catTotals[catId];
+              topCatId = catId;
+            }
+          });
+          const topCatLabel = getCategory(topCatId).label;
           return (
-            '<div class="pending-card">' +
-              '<div class="pending-badges">' +
-                '<div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">' +
-                  '<span class="pill-tag">' + cat.icon + '<span>' + cat.label + '</span></span>' +
-                  '<span class="pill-tag">確認 ' + item.checkedCount + '/4</span>' +
-                '</div>' +
-                '<span class="pill-tag pending-timer-pill ' + (timing.finished ? 'is-ready' : 'is-waiting') + '" data-created-at="' + item.createdAt + '">' +
-                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>' +
-                  '<span class="pending-remaining-text">' + timing.remainingText + '</span>' +
-                '</span>' +
+            '<div class="monthly-row">' +
+              '<div class="monthly-left">' +
+                '<span class="monthly-label">' + escapeHTML(m.label) + '</span>' +
+                '<span class="monthly-sub">' + m.count + '件 ・ 最多：' + escapeHTML(topCatLabel) + '</span>' +
               '</div>' +
-              '<div class="pending-main-row">' +
-                '<h3 class="pending-name">' + displayName + '</h3>' +
-                '<span class="pending-price">¥' + formatCurrency(item.price) + '</span>' +
-              '</div>' +
-              '<div class="pending-time-sub">' +
-                '<span>登録：' + formatDateTime(item.createdAt) + '</span>' +
-                '<span class="pending-elapsed-text" data-created-at="' + item.createdAt + '">' + timing.elapsedText + '</span>' +
-              '</div>' +
-              '<div class="pending-actions">' +
-                '<button type="button" class="btn btn-primary btn-sm" data-pending-save="' + item.id + '">買わない（セーブ）</button>' +
-                '<button type="button" class="btn btn-soft btn-sm" data-pending-buy="' + item.id + '">購入して記録</button>' +
-                '<button type="button" class="btn btn-terracotta-soft btn-sm btn-del-pending" data-pending-delete="' + item.id + '" aria-label="削除">' +
-                  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path></svg>' +
-                '</button>' +
-              '</div>' +
+              '<span class="monthly-amount">¥' + formatCurrency(m.total) + '</span>' +
             '</div>'
           );
         }).join('');
@@ -3302,11 +3530,12 @@
             body:
               'ドライブ上のバックアップ（更新：' + escapeHTML(updatedLabel) + '）を読み込みます。<br>' +
               '・週予算：¥' + formatCurrency(normalized.weeklyBudget) + '<br>' +
-              '・支出：' + normalized.expenses.length + '件 ／ 保留：' + normalized.pendingItems.length + '件<br>' +
+              '・支出：' + normalized.expenses.length + '件 ／ 保留：' + normalized.pendingItems.length + '件 ／ アーカイブ：' + normalized.archives.length + '週<br>' +
               '・累計セーブ：¥' + formatCurrency(normalized.savedTotal) + '<br><br>' +
               '復元後もトーストの「取り消す」から元に戻せます。',
             okLabel: '復元する',
             onConfirm: function () {
+              selectedPeriodId = 'current';
               applyRestoredData(normalized, 'Googleドライブ');
             }
           });
@@ -3361,11 +3590,12 @@
               body:
                 '選択したファイル「' + escapeHTML(file.name) + '」を読み込みます。<br>' +
                 '・週予算：¥' + formatCurrency(normalized.weeklyBudget) + '<br>' +
-                '・支出：' + normalized.expenses.length + '件 ／ 保留：' + normalized.pendingItems.length + '件<br>' +
+                '・支出：' + normalized.expenses.length + '件 ／ 保留：' + normalized.pendingItems.length + '件 ／ アーカイブ：' + normalized.archives.length + '週<br>' +
                 '・累計セーブ：¥' + formatCurrency(normalized.savedTotal) + '<br><br>' +
                 '復元後もトーストの「取り消す」から元に戻せます。',
               okLabel: '復元する',
               onConfirm: function () {
+                selectedPeriodId = 'current';
                 applyRestoredData(normalized, 'JSONファイル');
               }
             });
@@ -3475,64 +3705,52 @@
         $('home-category-chips').addEventListener('click', function (e) {
           const btn = e.target.closest('[data-home-cat]');
           if (!btn) return;
-          homeSelectedCategory = btn.dataset.homeCat;
-          renderCategoryChips('home-category-chips', homeSelectedCategory, 'home-cat');
+        // 履歴・設定：期間セレクター・アーカイブ削除・フィルタ・予算更新・週リセット
+        $('period-select').addEventListener('change', function (e) {
+          selectedPeriodId = e.target.value || 'current';
+          historyFilterCategory = 'all';
+          renderHistoryAndSettingsTab();
         });
 
-        // ホーム：支出記録
-        function submitHomeExpense() {
-          if (addExpense(amountInput.value, homeSelectedCategory, noteInput.value)) {
-            amountInput.value = '';
-            noteInput.value = '';
+        $('btn-period-prev').addEventListener('click', function () {
+          const periodIds = ['current'].concat((state.archives || []).map(function (a) { return a.id; }));
+          const idx = periodIds.indexOf(selectedPeriodId);
+          if (idx >= 0 && idx < periodIds.length - 1) {
+            selectedPeriodId = periodIds[idx + 1];
+            historyFilterCategory = 'all';
+            renderHistoryAndSettingsTab();
           }
-        }
-        $('btn-add-expense').addEventListener('click', submitHomeExpense);
-        amountInput.addEventListener('keydown', function (e) {
-          if (e.key === 'Enter') submitHomeExpense();
         });
 
-        // 支出削除（今日・履歴共通）
-        ['today-expense-list', 'expense-history-list'].forEach(function (listId) {
-          $(listId).addEventListener('click', function (e) {
-            const delBtn = e.target.closest('[data-delete-expense]');
-            if (delBtn) deleteExpense(delBtn.dataset.deleteExpense);
+        $('btn-period-next').addEventListener('click', function () {
+          const periodIds = ['current'].concat((state.archives || []).map(function (a) { return a.id; }));
+          const idx = periodIds.indexOf(selectedPeriodId);
+          if (idx > 0) {
+            selectedPeriodId = periodIds[idx - 1];
+            historyFilterCategory = 'all';
+            renderHistoryAndSettingsTab();
+          }
+        });
+
+        $('btn-delete-archive').addEventListener('click', function () {
+          const target = (state.archives || []).find(function (a) { return a.id === selectedPeriodId; });
+          if (!target) return;
+          const range = formatShortDate(target.startDate) + ' 〜 ' + formatShortDate(target.endDate);
+          openConfirmModal({
+            title: 'このアーカイブを削除しますか？',
+            body: escapeHTML(range) + ' の記録（¥' + formatCurrency(target.totalSpent) + '）を削除します。<br>削除後もトーストの「取り消す」から元に戻せます。',
+            okLabel: '削除する',
+            onConfirm: function () {
+              pushUndoSnapshot();
+              state.archives = (state.archives || []).filter(function (a) { return a.id !== target.id; });
+              selectedPeriodId = 'current';
+              saveState();
+              renderAll();
+              showToast(range + ' のアーカイブを削除しました', 'info', true);
+            }
           });
         });
 
-        // クールダウン：カテゴリ・金額・チェックリスト・ボタン
-        $('cooldown-category-chips').addEventListener('click', function (e) {
-          const btn = e.target.closest('[data-cooldown-cat]');
-          if (!btn) return;
-          cooldownSelectedCategory = btn.dataset.cooldownCat;
-          renderCategoryChips('cooldown-category-chips', cooldownSelectedCategory, 'cooldown-cat');
-          renderSameCategoryAlert();
-        });
-
-        $('cooldown-amount-input').addEventListener('input', updateImpactPreview);
-
-        $('cooldown-checklist').addEventListener('click', function (e) {
-          const btn = e.target.closest('[data-check-id]');
-          if (!btn) return;
-          const id = btn.dataset.checkId;
-          if (cooldownCheckedIds.has(id)) cooldownCheckedIds.delete(id);
-          else cooldownCheckedIds.add(id);
-          renderChecklist();
-        });
-
-        $('btn-add-pending').addEventListener('click', addPendingItem);
-        $('btn-save-immediate').addEventListener('click', saveImmediateFromForm);
-
-        // クールダウン：保留リスト操作
-        $('pending-list').addEventListener('click', function (e) {
-          const saveBtn = e.target.closest('[data-pending-save]');
-          if (saveBtn) { resolvePendingSave(saveBtn.dataset.pendingSave); return; }
-          const buyBtn = e.target.closest('[data-pending-buy]');
-          if (buyBtn) { resolvePendingBuy(buyBtn.dataset.pendingBuy); return; }
-          const delBtn = e.target.closest('[data-pending-delete]');
-          if (delBtn) deletePendingItem(delBtn.dataset.pendingDelete);
-        });
-
-        // 履歴・設定：フィルタ・予算更新・週リセット
         $('history-filter-pills').addEventListener('click', function (e) {
           const btn = e.target.closest('[data-history-filter]');
           if (!btn) return;
@@ -3556,15 +3774,27 @@
         $('btn-open-reset').addEventListener('click', function () {
           openConfirmModal({
             title: '週リセットを実行しますか？',
-            body: '今週の支出履歴がリセットされ、残り日数が7日間に戻ります。<br><strong>累計セーブ金額・保留リスト・GAS設定はそのまま残ります。</strong>',
-            okLabel: 'リセットする',
+            body: '今週の支出記録はアーカイブに自動保存され、新しい1週間が始まります。<br><strong>累計セーブ金額・保留リスト・GAS設定はそのまま残ります。</strong>',
+            okLabel: 'アーカイブしてリセット',
             onConfirm: function () {
               pushUndoSnapshot();
+              const totalSpent = getTotalSpent();
+              const archiveEntry = {
+                id: generateId(),
+                startDate: state.weekStartDate,
+                endDate: getTodayMidnight(),
+                budget: state.weeklyBudget,
+                totalSpent: totalSpent,
+                expenses: cloneState(state.expenses)
+              };
+              if (!Array.isArray(state.archives)) state.archives = [];
+              state.archives.unshift(archiveEntry);
               state.expenses = [];
               state.weekStartDate = getTodayMidnight();
+              selectedPeriodId = 'current';
               saveState();
               renderAll();
-              showToast('新しい1週間がスタートしました。無理なくいきましょう', 'success', true);
+              showToast('今週分をアーカイブに保存し、新しい1週間を開始しました', 'success', true);
             }
           });
         });
